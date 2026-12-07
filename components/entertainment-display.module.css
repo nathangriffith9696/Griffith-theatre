@@ -32,9 +32,6 @@
 .clock, .countdown { font-variant-numeric: tabular-nums; font-size: clamp(2rem, 17cqi, 10rem); letter-spacing: -.075em; margin: .1em 0; line-height: .89; }
 .countdown { font-size: clamp(1.5rem, 12cqi, 7rem); }
 .boardFrame { background: radial-gradient(ellipse at 16% 15%, #51254b, #211433 75%); }
-.board { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: clamp(.15rem, 1.1cqi, .65rem); max-width: 70rem; min-height: 0; flex: 1; margin-top: 3%; }
-.boardTile { min-height: 0; color: #20152c; border: 1px solid #fff5; border-radius: .4em; display: flex; align-items: center; justify-content: space-around; padding: .1em; font-size: clamp(.45rem, 2.5cqi, 1.25rem); font-weight: 700; overflow: hidden; }
-.token { display: inline-grid; place-items: center; background: #21162c; color: #fff; min-width: 1.15em; height: 1.15em; border: 1px solid #fff; border-radius: 50%; font-size: .8em; }
 .ballTower { position: relative; margin: .6rem auto; width: 38%; flex: 1; max-height: 65%; border-inline: 1px solid #b7a3f14a; background: repeating-linear-gradient(0deg, transparent 0 9.5%, #9d7ed744 9.6% 10%); }
 .ball { position: absolute; left: 50%; width: 72%; max-width: 11rem; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 2rem #ad92ffb0; border: 1px solid #f4d8ff; background: repeating-conic-gradient(from 45deg, #f2deff 0 4deg, #ab90f9 6deg 10deg, #543580 10deg 16deg); transition: top 1s linear; }
 .fireworks { pointer-events: none; position: absolute; inset: 0; z-index: -1; overflow: hidden; }
@@ -43,7 +40,6 @@
 @media (prefers-reduced-motion: reduce) { .burst { animation: none; } .ball { transition: none; } }
 .elapsed { display: flex; justify-content: space-between; margin-top: .35em; color: #eee3ff; font-variant-numeric: tabular-nums; font-size: clamp(.65rem, 2.3cqi, 1rem); }
 .draw { width: 32%; aspect-ratio: 2 / 3; border: .3rem double #fffb; border-radius: .8em; transform: rotate(-8deg); box-shadow: .4rem .6rem #12101fcc; }
-.tokens { display: flex; flex-wrap: wrap; justify-content: end; gap: .1em; }
 .requestQr { text-align: center; display: grid; gap: .35em; }
 .albumArtwork { display: block; width: 78%; aspect-ratio: 1; object-fit: contain; margin: 0 auto 1rem; border-radius: .6em; }
 .album-mountain { background: linear-gradient(145deg, #e6ad8f, #775da4 50%, #171e3f 72%); }
@@ -55,6 +51,4 @@
   .track { height: .7rem; }
   .clock { font-size: 3.6rem; }
   .countdown { font-size: 2.8rem; }
-  .board { gap: .35rem; }
-  .boardTile { font-size: .75rem; }
 }

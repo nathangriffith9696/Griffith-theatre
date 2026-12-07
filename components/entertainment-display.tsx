@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { boardColors, type MediaItem, type PieceColor, type Screen, type TheatreState } from '../lib/theatre'
-import { boardDistricts, formatPlaybackTime, movieCatalog, simulatedMusicSnapshot } from '../lib/entertainment'
+import { formatPlaybackTime, movieCatalog, simulatedMusicSnapshot } from '../lib/entertainment'
+import { LanternTrailBoard } from './lantern-trail-board'
 import style from './entertainment-display.module.css'
 
 type Props = { state: TheatreState; screen: Screen; now: number }
@@ -61,23 +62,7 @@ function Game({ state, screen }: Props) {
     {!players.length && <p className={style.meta}>Waiting for players</p>}
   </section>
 
-  return <section className={`${style.frame} ${style.boardFrame}`}>
-    <div className={style.eyebrow}>{current ? `${current.name} · ${winner === null ? 'Your turn' : 'Winner'}` : 'Waiting for players'}</div>
-    <h1 className={style.heading}>Lantern Trail</h1>
-    <div className={style.board} aria-label="Lantern Trail game board">
-      {boardColors.map((color, index) => {
-        const row = 4 - Math.floor(index / 6)
-        const column = index % 6
-        const position = index + 1
-        const district = index % 6 === 0 ? boardDistricts[Math.floor(index / 6)] : null
-        return <div key={position} title={district ?? undefined} aria-label={`Square ${position}, ${color}${district ? `, ${district}` : ''}`} className={style.boardTile}
-          style={{ gridRow: row + 1, gridColumn: row % 2 ? 6 - column : column + 1, background: tileColors[color] }}>
-          <span>{index === boardColors.length - 1 ? 'Finish' : index === 0 ? 'Start' : position}</span>
-          <span className={style.tokens}>{players.map((player, id) => Math.max(1, player.position) === position && <span key={id} className={style.token} title={player.name}>{id + 1}</span>)}</span>
-        </div>
-      })}
-    </div>
-  </section>
+  return <LanternTrailBoard game={state.game} />
 }
 
 function RequestQR() {
