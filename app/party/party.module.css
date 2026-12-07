@@ -1,0 +1,13 @@
+.page { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: clamp(1.1rem, 6vw, 4rem); color: #f8f4fc; background: radial-gradient(ellipse at 17% 10%, #38294d, transparent 57%), #0f0b18; }
+.panel { width: min(100%, 29rem); border: 1px solid #b491d64a; border-radius: 1.25rem; background: #211930; padding: clamp(1.2rem, 6vw, 2.75rem); box-shadow: 0 1rem 4rem #070511c0; }
+.brand { color: #dfc3f9; font-size: .75rem; text-transform: uppercase; letter-spacing: .2em; font-weight: 700; }
+.panel h1 { font-size: clamp(2rem, 8vw, 3rem); line-height: 1; letter-spacing: -.07em; margin: .45em 0 .25em; }
+.panel p { margin: .5em 0 1.5em; color: #d4c9e5; }
+.panel form { display: grid; gap: .6rem; }
+.panel label { color: #fff; font-size: .9rem; }
+.panel label span { color: #d0bfdf; }
+.panel input { min-width: 0; width: 100%; appearance: none; border-radius: .55rem; padding: .75rem; margin: 0 0 .4rem; font-size: 1rem; color: #fff; background: #151020; border: 1px solid #aa8cc070; }
+.panel input:focus-visible, .panel button:focus-visible { outline: 2px solid #dfbfff; outline-offset: 2px; }
+.panel button { background: #d9b7fb; border: 0; border-radius: .55rem; color: #21132d; padding: .8rem; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.panel button:disabled { opacity: .45; cursor: default; }
+.panel .status { min-height: 1.25em; margin: .25rem 0 0; font-size: .875rem; }

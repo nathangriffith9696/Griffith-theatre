@@ -1,1 +1,58 @@
-Griffith Theatre
+# Griffith Theatre
+
+A local web app for three secondary TVs and an iPhone remote. The main 98-inch TV stays under manual control. Next.js renders the interface, Socket.IO distributes commands and state, and SQLite stores display settings and gallery metadata. The application runs without AI or external accounts.
+
+## Install on macOS
+
+Install Node.js 24 LTS using your preferred version manager or the Node.js installer. Verify that `node -v` reports `v24`, then run:
+
+```sh
+git clone --branch development/theatre-mvp https://github.com/nathangriffith9696/Griffith-theatre.git
+cd Griffith-theatre
+npm ci
+npm run build
+npm start
+```
+
+Open <http://localhost:3000/preview> on the Mac to see the three displays. On the iPhone and TVs, use the Mac's LAN IP address in place of `localhost`. macOS lists it under **System Settings → Wi-Fi → Details → TCP/IP**. Connect all devices to the same network. Allow incoming Node connections if macOS prompts you. Keep the host awake during use. The same setup works on a Node.js 24 mini PC, using that machine's address.
+
+| Device | Route |
+| --- | --- |
+| iPhone remote | `/remote` |
+| Left portrait Fire TV (Silk) | `/left` |
+| Right portrait Fire TV (Silk) | `/right` |
+| Landscape coffee-table TV | `/table` |
+| Desktop simulator | `/preview` |
+| Rotation and presentation settings | `/settings` |
+| Guest requests | `/party` |
+| Future ceiling display | `/ceiling` |
+
+If a TV browser does not offer fullscreen, use its own chrome controls where available. Check physical rotation in Settings. On iPhone, Safari's **Add to Home Screen** can make the remote easier to launch. Open the remote via the LAN hostname or IP so guest QR codes resolve on other devices. The prototype trusts clients on the local network. Keep the server on a trusted LAN and avoid port forwarding.
+
+## How to use the prototype
+
+- **Game Day** opens with a fresh selection. Pick one fictional matchup for Follow Game, or choose a matchup and view for each screen in Custom. Adjust the simulated broadcast timing in Settings.
+- **Cinema** rotates original sample posters while browsing. Pick a title, then use the play, pause, or elapsed-time controls when the main TV's movie starts or changes position.
+- **Game Night** starts a local turn-based race. Add players and draw from the phone. The screens show the current player, standings, and the original game board.
+- **Music** uses an example playback state and queue. Guests can submit requests through the QR page. The display fades after playback has been paused for 30 seconds. Guest requests are session data.
+- **Ambient** plays local uploads up to 30 MB per file in the selected album on the two portrait screens and shows a clock on the table.
+- **Special Events** uses Eastern time for the New Year countdown and supports a short test run.
+- **News** uses simulated headlines, forecast, radar, and dashboard items for Norwalk, Ohio. Times and dates use Eastern time.
+- **Off** blacks out the secondary displays.
+
+Sports, movie metadata, music playback and lyrics, and news feeds are simulated. The demo does not stream commercial movies or music. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the remaining provider and hardware work.
+
+## Development and data
+
+```sh
+npm run dev
+npm run typecheck
+npm run build
+npm test
+```
+
+Run the tests after building. For browser tests on macOS, install the browser with `npx playwright install chromium`. You can point `THEATRE_CHROMIUM_PATH` at a compatible Chromium executable.
+
+Settings and media live in the local `data/` directory by default. You can set `DATA_DIR` to an absolute path outside the checkout, or set `PORT` and `HOST` for a different listener. `THEATRE_TIME_ZONE` configures the New Year target and defaults to `America/New_York`. To migrate to another computer, stop the server, copy the data directory, and configure the new host. The application starts in Off and keeps sports selections, playback, and board state in memory.
+
+The custom Node server accepts commands, validates updates, and sends authoritative snapshots to all active clients. Clients estimate server time with a round-trip measurement. On reconnect they receive the current snapshot instead of replaying inputs. Mode renderers and provider interfaces allow later expansion without changing the display routes.

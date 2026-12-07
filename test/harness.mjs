@@ -1,0 +1,62 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+async function reservePort() {
+  const listener = createServer();
+  listener.listen(0, '127.0.0.1');
+  await once(listener, 'listening');
+  const { port } = listener.address();
+  await new Promise((resolve, reject) => listener.close((error) => error ? reject(error) : resolve()));
+  return port;
+}
+
+export async function createDataDirectory(context) {
+  const directory = await mkdtemp(join(tmpdir(), 'griffith-theatre-test-'));
+  context.after(() => rm(directory, { recursive: true, force: true }));
+  return directory;
+}
+
+export async function startTheatre(dataDirectory) {
+  const port = await reservePort();
+  const url = `http://127.0.0.1:${port}`;
+  const child = spawn(process.execPath, ['server.mjs', '--production'], {
+    env: { ...process.env, NODE_ENV: 'production', HOST: '127.0.0.1', PORT: String(port), DATA_DIR: dataDirectory },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let logs = '';
+  let processError;
+  const record = (chunk) => { logs = (logs + chunk).slice(-8000); };
+  child.stdout.on('data', record);
+  child.stderr.on('data', record);
+  child.on('error', (error) => { processError = error; });
+
+  async function stop() {
+    if (!child.pid || child.exitCode !== null || child.signalCode !== null) return;
+    const closed = once(child, 'close');
+    child.kill('SIGTERM');
+    const forceKill = setTimeout(() => child.kill('SIGKILL'), 3000);
+    try {
+      await closed;
+    } finally {
+      clearTimeout(forceKill);
+    }
+  }
+
+  const deadline = Date.now() + 20_000;
+  while (Date.now() < deadline && !processError && child.exitCode === null && child.signalCode === null) {
+    const response = await fetch(`${url}/remote`, { signal: AbortSignal.timeout(1500) }).catch(() => undefined);
+    if (response?.ok) {
+      await response.body?.cancel();
+      return { url, stop };
+    }
+    await response?.body?.cancel();
+    await delay(100);
+  }
+  await stop();
+  throw new Error(`Theatre server did not become ready. ${processError?.message ?? ''}\n${logs}`);
+}

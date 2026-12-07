@@ -1,0 +1,237 @@
+'use client'
+
+import { useState, type FormEvent } from 'react'
+import { GAMES } from '../lib/sports'
+import { movieCatalog, musicTracks, formatPlaybackTime } from '../lib/entertainment'
+import { screens, type Command, type Screen, type SportView, type TheatreState } from '../lib/theatre'
+import styles from './remote.module.css'
+
+export const screenLabels: Record<Screen, string> = { left: 'Left TV', right: 'Right TV', table: 'Coffee table' }
+type Dispatch = (command: Command) => Promise<boolean>
+
+function GamePicker({ label, value, select, disabled }: { label: string; value: string | null; select: (value: string | null) => void; disabled: boolean }) {
+  return <label>{label}
+    <select value={value ?? ''} onChange={event => select(event.target.value || null)} disabled={disabled}>
+      <option value="">Select a game</option>
+      {(['football', 'basketball'] as const).map(sport => <optgroup key={sport} label={sport === 'football' ? 'Football' : 'Basketball'}>
+        {GAMES.filter(game => game.sport === sport).map(game => <option key={game.id} value={game.id}>{game.away.city} {game.away.name} at {game.home.city} {game.home.name}</option>)}
+      </optgroup>)}
+    </select>
+  </label>
+}
+
+function SportsControls({ state, dispatch, disabled }: { state: TheatreState; dispatch: Dispatch; disabled: boolean }) {
+  const { sports, settings } = state
+  return <div className={styles.form}>
+    <span className={styles.tag}>Simulated matchups</span>
+    <div className={styles.segmented} role="group" aria-label="Game assignment">
+      <button type="button" aria-pressed={sports.follow} disabled={disabled} onClick={() => dispatch({ type: 'sports', follow: true })}>Follow Game</button>
+      <button type="button" aria-pressed={!sports.follow} disabled={disabled} onClick={() => dispatch({ type: 'sports', follow: false })}>Custom</button>
+    </div>
+    {sports.follow
+      ? <GamePicker label="Matchup" value={sports.gameId} select={gameId => dispatch({ type: 'sports', gameId })} disabled={disabled} />
+      : screens.map(screen => {
+        const assignment = sports.assignments[screen]
+        return <fieldset key={screen} className={styles.form}>
+          <legend>{screenLabels[screen]}</legend>
+          <GamePicker label={`${screenLabels[screen]} matchup`} value={assignment.gameId} disabled={disabled} select={gameId => dispatch({ type: 'sports', assignment: { ...assignment, screen, gameId } })} />
+          <label>Display {screenLabels[screen]} as
+            <select value={assignment.view} disabled={disabled} onChange={event => dispatch({ type: 'sports', assignment: { ...assignment, screen, view: event.target.value as SportView } })}>
+              <option value="visual">Field or court</option>
+              <option value="score">Scoreboard</option>
+              <option value="stats">Game statistics</option>
+            </select>
+          </label>
+        </fieldset>
+      })}
+    <DelayField key={settings.broadcastDelay} delay={settings.broadcastDelay} dispatch={dispatch} disabled={disabled} />
+  </div>
+}
+
+export function DelayField({ delay, dispatch, disabled }: { delay: number; dispatch: Dispatch; disabled: boolean }) {
+  const [seconds, setSeconds] = useState(String(delay))
+  return <form className={styles.row} onSubmit={event => { event.preventDefault(); dispatch({ type: 'settings', broadcastDelay: Number(seconds) }) }}>
+    <label>Broadcast delay (seconds)
+      <input type="number" min={0} max={180} step={0.1} required value={seconds} disabled={disabled} onChange={event => setSeconds(event.target.value)} />
+    </label>
+    <button className={styles.action} type="submit" disabled={disabled}>Apply delay</button>
+  </form>
+}
+
+function CinemaControls({ cinema, dispatch, disabled }: { cinema: TheatreState['cinema']; dispatch: Dispatch; disabled: boolean }) {
+  const movie = movieCatalog.find(item => item.id === cinema.movieId)
+  const [offset, setOffset] = useState('')
+  return <div className={styles.form}>
+    <span className={styles.tag}>Demo movie catalog</span>
+    <label>Movie
+      <select value={cinema.movieId ?? ''} disabled={disabled} onChange={event => { setOffset(''); dispatch({ type: 'cinema', movieId: event.target.value || null }) }}>
+        <option value="">Browse rotating posters</option>
+        {movieCatalog.map(item => <option key={item.id} value={item.id}>{item.title} ({item.year})</option>)}
+      </select>
+    </label>
+    {movie && <>
+      <div className={styles.actions}>
+        <button type="button" className={styles.action} disabled={disabled} onClick={() => dispatch({ type: 'cinema', playing: !cinema.playing })}>{cinema.playing ? 'Pause progress' : 'Start progress'}</button>
+        <button type="button" className={`${styles.action} ${styles.secondary}`} disabled={disabled} onClick={() => { setOffset(''); dispatch({ type: 'cinema', offset: 0, playing: false }) }}>Reset progress</button>
+      </div>
+      <form className={styles.row} onSubmit={async event => { event.preventDefault(); if (await dispatch({ type: 'cinema', offset: Number(offset) })) setOffset('') }}>
+        <label>Sync to elapsed seconds
+          <input value={offset} placeholder={String(cinema.offset)} type="number" min={0} max={movie.duration} required disabled={disabled} onChange={event => setOffset(event.target.value)} />
+        </label>
+        <button className={styles.action} type="submit" disabled={disabled}>Sync</button>
+      </form>
+      <p className={styles.muted}>Runtime {formatPlaybackTime(movie.duration)}. Start or sync the progress bar when you start playback on the main TV.</p>
+    </>}
+  </div>
+}
+
+function GameControls({ game, dispatch, disabled }: { game: TheatreState['game']; dispatch: Dispatch; disabled: boolean }) {
+  const [names, setNames] = useState(['', ''])
+  const [editing, setEditing] = useState(false)
+  const running = game.players.length > 0 && game.winner === null
+  return <div className={styles.form}>
+    {game.players.length > 0 && <>
+      <p className={styles.muted}>{game.winner === null ? `${game.players[game.turn]?.name}’s turn` : `${game.players[game.winner]?.name} won!`}{game.lastDraw && ` · Last card: ${game.lastDraw}`}</p>
+      <div className={styles.actions}>
+        {running && <button type="button" className={styles.action} disabled={disabled} onClick={() => dispatch({ type: 'game', action: 'draw' })}>Draw a card</button>}
+        <button type="button" className={`${styles.action} ${styles.secondary}`} aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Cancel new game' : 'New game'}</button>
+      </div>
+    </>}
+    {(editing || game.players.length === 0) && <form className={styles.form} onSubmit={async event => { event.preventDefault(); if (await dispatch({ type: 'game', action: 'start', names: names.map(name => name.trim()) })) setEditing(false) }}>
+      {names.map((name, index) => <label key={index}>Player {index + 1}<input required value={name} maxLength={24} onChange={event => setNames(names.map((value, position) => position === index ? event.target.value : value))} /></label>)}
+      <div className={styles.actions}>
+        {names.length < 6 && <button type="button" className={`${styles.action} ${styles.secondary}`} onClick={() => setNames([...names, ''])}>Add player</button>}
+        {names.length > 2 && <button type="button" className={`${styles.action} ${styles.secondary}`} onClick={() => setNames(names.slice(0, -1))}>Remove last player</button>}
+        <button type="submit" className={styles.action} disabled={disabled || names.some(name => !name.trim())}>Start game</button>
+      </div>
+    </form>}
+  </div>
+}
+
+function MusicControls({ music, dispatch, disabled }: { music: TheatreState['music']; dispatch: Dispatch; disabled: boolean }) {
+  const track = musicTracks[music.trackIndex % musicTracks.length]
+  return <div className={styles.form}>
+    <span className={styles.tag}>Simulated playback</span>
+    <p className={styles.muted}>{track.title} · {track.artist}</p>
+    <div className={styles.actions}>
+      <button type="button" className={styles.action} disabled={disabled} onClick={() => dispatch({ type: 'music', action: music.playing ? 'pause' : 'play' })}>{music.playing ? 'Pause music' : 'Play music'}</button>
+      <button type="button" className={`${styles.action} ${styles.secondary}`} disabled={disabled} onClick={() => dispatch({ type: 'music', action: 'next' })}>Next track</button>
+      <a href="/party" className={styles.shortcut}>Guest request page ↗</a>
+    </div>
+    {music.requests.length > 0 && <>
+      <h3 className={styles.smallHeading}>Guest requests</h3>
+      <ul className={styles.queue}>{music.requests.map(request => <li key={request.id}><span>{request.song} · {request.guest}</span><button type="button" className={`${styles.action} ${styles.secondary}`} disabled={disabled} aria-label={`Remove ${request.song}`} onClick={() => dispatch({ type: 'music', action: 'remove', id: request.id })}>Remove</button></li>)}</ul>
+    </>}
+  </div>
+}
+
+const uploadTypes = 'image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime'
+
+function AmbientControls({ ambient, dispatch, disabled }: { ambient: TheatreState['ambient']; dispatch: Dispatch; disabled: boolean }) {
+  const [name, setName] = useState('')
+  const [newAlbumName, setNewAlbumName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [confirmAlbumDelete, setConfirmAlbumDelete] = useState(false)
+  const albumItems = ambient.items.filter(item => item.album === ambient.album)
+
+  async function updateMedia(path: string, init: RequestInit) {
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch(path, init)
+      if (!response.ok) {
+        const details: { error?: string } | null = await response.json().catch(() => null)
+        setError(details?.error ?? 'The album could not be updated.')
+        return false
+      }
+      return true
+    } catch {
+      setError('Could not reach the theatre. Reconnect and try again.')
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleUpload(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const body = new FormData(form)
+    body.set('album', ambient.album)
+    if (await updateMedia('/api/media', { method: 'POST', body })) form.reset()
+  }
+
+  function patchMedia(path: string, body: Record<string, string>) {
+    return updateMedia(path, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  }
+
+  return <div className={styles.form}>
+    <label>Active album
+      <select value={ambient.album} disabled={disabled || busy} onChange={event => { setNewAlbumName(''); setConfirmAlbumDelete(false); void dispatch({ type: 'ambient', action: 'select', album: event.target.value }) }}>
+        {ambient.albums.map(album => <option key={album}>{album}</option>)}
+      </select>
+    </label>
+    <form className={styles.row} onSubmit={async event => { event.preventDefault(); if (await dispatch({ type: 'ambient', action: 'create', album: name.trim() })) { setName(''); setConfirmAlbumDelete(false) } }}>
+      <label>New album name<input required maxLength={80} value={name} onChange={event => setName(event.target.value)} /></label>
+      <button type="submit" className={styles.action} disabled={disabled || busy || !name.trim()}>Create</button>
+    </form>
+    <form className={styles.row} onSubmit={async event => { event.preventDefault(); if (await patchMedia('/api/albums', { from: ambient.album, to: newAlbumName.trim() })) setNewAlbumName('') }}>
+      <label>Rename active album<input required maxLength={80} value={newAlbumName} onChange={event => setNewAlbumName(event.target.value)} /></label>
+      <button type="submit" className={styles.action} disabled={disabled || busy || !newAlbumName.trim() || ambient.albums.includes(newAlbumName.trim())}>Rename</button>
+    </form>
+    <form className={styles.form} onSubmit={handleUpload}>
+      <label>Photo or video<input name="file" required type="file" accept={uploadTypes} disabled={busy || disabled} /></label>
+      <button type="submit" className={styles.action} disabled={busy || disabled}>Upload to album</button>
+    </form>
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    {albumItems.length > 0 && <ul className={styles.queue}>{albumItems.map(item => {
+      const itemPath = `/api/media/${encodeURIComponent(item.id)}`
+      return <li className={styles.mediaRow} key={item.id}>
+        <span>{item.name}</span>
+        <div className={styles.actions}>
+          {ambient.albums.length > 1 && <select aria-label={`Move ${item.name} to another album`} value="" disabled={disabled || busy} onChange={event => { if (event.target.value) void patchMedia(itemPath, { album: event.target.value }) }}>
+            <option value="">Move to album</option>
+            {ambient.albums.filter(album => album !== ambient.album).map(album => <option key={album}>{album}</option>)}
+          </select>}
+          <button type="button" className={`${styles.action} ${styles.secondary}`} disabled={disabled || busy} aria-label={`Remove ${item.name}`} onClick={() => { if (window.confirm(`Remove ${item.name}?`)) void updateMedia(itemPath, { method: 'DELETE' }) }}>Remove</button>
+        </div>
+      </li>
+    })}</ul>}
+    {confirmAlbumDelete && albumItems.length === 0
+      ? <div className={styles.actions}>
+          <p className={styles.muted}>Delete the empty album {ambient.album}?</p>
+          <button type="button" className={styles.action} disabled={disabled || busy} onClick={async () => { if (await dispatch({ type: 'ambient', action: 'delete', album: ambient.album })) setConfirmAlbumDelete(false) }}>Delete album</button>
+          <button type="button" className={`${styles.action} ${styles.secondary}`} onClick={() => setConfirmAlbumDelete(false)}>Cancel</button>
+        </div>
+      : <button type="button" className={`${styles.action} ${styles.secondary}`} disabled={disabled || busy || albumItems.length > 0} onClick={() => setConfirmAlbumDelete(true)}>Delete empty album…</button>}
+  </div>
+}
+
+function EventControls({ events, dispatch, disabled }: { events: TheatreState['events']; dispatch: Dispatch; disabled: boolean }) {
+  const [seconds, setSeconds] = useState('15')
+  return <div className={styles.form}>
+    {events.targetAt && <p className={styles.muted}>{events.test ? 'Test countdown' : 'New Year’s countdown'} · {new Date(events.targetAt).toLocaleString('en-US', { timeZone: 'America/New_York', timeZoneName: 'short' })}</p>}
+    <div className={styles.actions}>
+      <button type="button" className={styles.action} disabled={disabled} onClick={() => dispatch({ type: 'events', action: 'new-year' })}>Schedule New Year’s Eve</button>
+      {events.targetAt && <button type="button" className={`${styles.action} ${styles.secondary}`} disabled={disabled} onClick={() => dispatch({ type: 'events', action: 'cancel' })}>Cancel countdown</button>}
+    </div>
+    <form className={styles.row} onSubmit={event => { event.preventDefault(); dispatch({ type: 'events', action: 'test', seconds: Number(seconds) }) }}>
+      <label>Test duration (seconds)<input value={seconds} type="number" min={1} max={300} required onChange={event => setSeconds(event.target.value)} /></label>
+      <button type="submit" className={styles.action} disabled={disabled}>Test countdown</button>
+    </form>
+  </div>
+}
+
+export function ModeControls({ state, dispatch, disabled }: { state: TheatreState; dispatch: Dispatch; disabled: boolean }) {
+  switch (state.mode) {
+    case 'sports': return <SportsControls state={state} dispatch={dispatch} disabled={disabled} />
+    case 'cinema': return <CinemaControls cinema={state.cinema} dispatch={dispatch} disabled={disabled} />
+    case 'game': return <GameControls game={state.game} dispatch={dispatch} disabled={disabled} />
+    case 'music': return <MusicControls music={state.music} dispatch={dispatch} disabled={disabled} />
+    case 'ambient': return <AmbientControls ambient={state.ambient} dispatch={dispatch} disabled={disabled} />
+    case 'events': return <EventControls events={state.events} dispatch={dispatch} disabled={disabled} />
+    case 'news': return <div className={styles.form}><span className={styles.tag}>Simulated news and weather</span><p className={styles.muted}>Headlines on the left TV, Norwalk weather on the right TV and the dashboard on the coffee table.</p></div>
+    case 'off': return <p className={styles.muted}>Select a theatre mode to wake the displays.</p>
+  }
+}
