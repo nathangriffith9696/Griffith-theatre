@@ -47,7 +47,7 @@
   transform: rotate(180deg);
 }
 
-.theatre-output--physical:is([data-mode="sports"], [data-mode="news"]) .theatre-output__stage {
+.theatre-output--physical[data-mode="news"] .theatre-output__stage {
   padding-inline: 3%;
 }
 

@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import { access } from 'node:fs/promises';
 import test from 'node:test';
 import { chromium } from 'playwright';
 import { io } from 'socket.io-client';
-import { createDataDirectory, startTheatre } from './harness.mjs';
+import { createDataDirectory, findChromium, startTheatre } from './harness.mjs';
 
 function nextState(socket, predicate = () => true) {
   return new Promise((resolve, reject) => {
@@ -38,12 +37,6 @@ async function update(socket, command, predicate) {
   const [ack, outcome] = await Promise.all([send(socket, command), packet]);
   assert.equal(ack.ok, true, ack.error);
   return outcome.state;
-}
-
-async function findChromium() {
-  for (const path of [process.env.THEATRE_CHROMIUM_PATH, chromium.executablePath(), '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']) {
-    if (path && await access(path).then(() => true, () => false)) return path;
-  }
 }
 
 const routes = ['/remote', '/left', '/right', '/table', '/preview', '/settings', '/party', '/ceiling'];
@@ -93,8 +86,8 @@ test('the production server connects remotes, TVs, and persistent local storage'
     const left = displays.find(({ screen }) => screen === 'left').page;
     const right = displays.find(({ screen }) => screen === 'right').page;
     const table = displays.find(({ screen }) => screen === 'table').page;
-    await preview.locator('[data-screen="table"]').getByRole('img', { name: /Cincinnati possession/ }).waitFor({ timeout: 8000 });
-    await table.getByRole('img', { name: /Cincinnati possession/ }).waitFor({ timeout: 8000 });
+    await preview.locator('[data-screen="table"]').getByRole('img', { name: /Cincinnati(?: Bengals)? possession/ }).waitFor({ timeout: 8000 });
+    await table.getByRole('img', { name: /Cincinnati(?: Bengals)? possession/ }).waitFor({ timeout: 8000 });
     await phone.getByRole('button', { name: 'Cinema', exact: true }).click();
     await phone.getByRole('combobox', { name: /^Movie/ }).selectOption('afterlight');
     await phone.getByRole('button', { name: 'Start progress' }).click();
@@ -182,8 +175,10 @@ test('the production server connects remotes, TVs, and persistent local storage'
 
   await context.test('settings survive a restart and sports always starts empty', async (restartTest) => {
     const { socket } = await connect(theatre.url, restartTest);
-    await update(socket, { type: 'settings', rotation: { screen: 'left', degrees: 90 }, presentation: 'focus', broadcastDelay: 12 },
-      ({ settings }) => settings.presentation === 'focus');
+    await update(socket, {
+      type: 'settings', rotation: { screen: 'left', degrees: 90 }, presentation: 'focus', broadcastDelay: 12,
+      favoriteTeams: ['nfl-cin'], sportsTheme: { screen: 'right', theme: 'neutral' },
+    }, ({ settings }) => settings.sportsThemes.right === 'neutral');
     await update(socket, { type: 'mode', mode: 'sports' }, ({ mode }) => mode === 'sports');
     await update(socket, { type: 'sports', gameId: 'cin-cle' }, ({ sports }) => sports.gameId === 'cin-cle');
     const custom = await update(socket, { type: 'sports', follow: false, assignment: { screen: 'right', gameId: 'bos-cle', view: 'visual' } },
@@ -204,5 +199,7 @@ test('the production server connects remotes, TVs, and persistent local storage'
     assert.equal(initial.state.settings.rotation.left, 90);
     assert.equal(initial.state.settings.presentation, 'focus');
     assert.equal(initial.state.settings.broadcastDelay, 12);
+    assert.deepEqual(initial.state.settings.favoriteTeams, ['nfl-cin']);
+    assert.equal(initial.state.settings.sportsThemes.right, 'neutral');
   });
 });

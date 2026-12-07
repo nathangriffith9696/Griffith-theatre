@@ -31,7 +31,7 @@ If a TV browser does not offer fullscreen, use its own chrome controls where ava
 
 ## How to use the prototype
 
-- **Game Day** opens with a fresh selection. Pick one fictional matchup for Follow Game, or choose a matchup and view for each screen in Custom. Adjust the simulated broadcast timing in Settings.
+- **Game Day** opens with a fresh selection. Pick a simulated NFL, NCAA Football, NBA, or NCAA Basketball matchup for Follow Game. The left screen shows stats, the right shows scores around the league, and the table shows the field or court. In Custom, choose a matchup and view for each screen. Set favorite teams, per-display themes, and broadcast delay in Settings.
 - **Cinema** rotates original sample posters while browsing. Pick a title, then use the play, pause, or elapsed-time controls when the main TV's movie starts or changes position.
 - **Game Night** starts a local turn-based race. Add players and draw from the phone. The screens show the current player, standings, and the original game board.
 - **Music** uses an example playback state and queue. Guests can submit requests through the QR page. The display fades after playback has been paused for 30 seconds. Guest requests are session data.

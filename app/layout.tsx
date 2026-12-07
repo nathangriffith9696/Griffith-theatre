@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import { TheatreProvider } from '@/components/theatre-provider'
+import '@fontsource/barlow-condensed/latin-700.css'
+import '@fontsource/barlow-condensed/latin-800.css'
+import '@fontsource/barlow-condensed/latin-900.css'
+import '@fontsource/barlow-condensed/latin-900-italic.css'
 import './globals.css'
 
 export const metadata: Metadata = {

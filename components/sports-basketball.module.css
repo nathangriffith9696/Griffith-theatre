@@ -1,0 +1,111 @@
+.broadcast {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 55%, var(--court-room, #271823), #07070b 78%);
+  color: #fff;
+}
+
+.courtPanel {
+  display: grid;
+  position: relative;
+  min-height: 0;
+  margin: 0;
+  isolation: isolate;
+}
+
+.court {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  justify-self: center;
+  align-self: center;
+}
+
+.source, .play, .session {
+  position: absolute;
+  z-index: 1;
+  font-family: inherit;
+  font-size: clamp(.55rem, 1.15vmin, 1.05rem);
+  font-size: clamp(.55rem, 1.45cqh, 1.05rem);
+  line-height: 1.1;
+  margin: 0;
+  background: #09090eee;
+  color: #fff;
+  border-block-end: 2px solid var(--court-accent, #efc570);
+  letter-spacing: .065em;
+}
+
+.source, .session {
+  top: 0;
+  padding: .5em .85em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+
+.source { right: 0; color: #fff2c8; }
+.session { left: 0; }
+
+.play {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  left: 50%;
+  bottom: 1%;
+  max-width: 83%;
+  padding: .5em .85em;
+  transform: translateX(-50%);
+  border-block: 1px solid #ffffff42;
+  border-inline-start: .24em solid var(--court-possession, #f0c574);
+  white-space: nowrap;
+}
+
+.play > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.direction { font-weight: 850; color: #fff2c8; }
+
+.courtBoundary { fill: none; stroke: #fff5dc; stroke-width: .13; }
+.lines { fill: none; stroke: #49352a; stroke-width: .145; }
+.laneLines { fill: none; stroke: #fff6dc; stroke-width: .13; }
+.endLabel { font-size: 1.33px; font-weight: 850; letter-spacing: .17px; text-anchor: middle; }
+.trail { fill: none; stroke-width: .25; stroke: #fff; stroke-opacity: .73; stroke-dasharray: .42 .36; }
+.shotDot { fill: #121213aa; stroke: #fff; stroke-width: .14; paint-order: stroke; }
+.basketPulse { mix-blend-mode: screen; }
+.ball { transition: transform 220ms linear; }
+.ballShadow { fill: #25150e55; }
+.ballLeather { fill: #ef8f31; stroke: #492916; stroke-width: .14; }
+.ballSeams { fill: none; stroke: #5e2e15; stroke-width: .11; }
+
+.result {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background: radial-gradient(ellipse at center, #0d0a1466, transparent 52%);
+}
+
+.result > strong {
+  display: block;
+  padding: .28em .5em;
+  background: var(--court-possession, #6e2943);
+  color: var(--court-possession-text, #fff);
+  transform: skewX(-8deg);
+  font-size: clamp(1.25rem, 5.5vmin, 5rem);
+  font-size: clamp(1.25rem, 7cqh, 5rem);
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: .06em;
+  border: 1px solid #ffffff70;
+  box-shadow: 0 .17em 0 var(--court-accent, #eeb359), 0 0 1.1em #100d1a9c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .basketPulse { display: none; }
+  .ball { transition: none; }
+}

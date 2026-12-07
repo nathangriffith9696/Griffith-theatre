@@ -153,6 +153,12 @@
 }
 .form fieldset { border: 1px solid var(--room-line); border-radius: 10px; padding: 10px; margin: 0; min-width: 0; }
 .form legend { padding: 0 5px; font-weight: 700; font-size: 13px; }
+.teamLeague { border: 1px solid var(--room-line); border-radius: 9px; }
+.teamLeague summary { padding: 12px; min-height: 44px; cursor: pointer; font-size: 14px; font-weight: 650; }
+.teamLeague summary span { float: right; color: var(--room-muted); font-size: 12px; font-weight: 500; }
+.teamChoices { display: grid; gap: 4px; padding: 0 12px 12px; }
+.teamChoices label { min-height: 36px; }
+.teamChoices input { width: 16px; height: 16px; }
 .smallHeading { font-size: 14px; margin: 0; }
 .mode:disabled, .segmented button:disabled { cursor: default; opacity: .66; }
 .queue li > span { min-width: 0; overflow-wrap: anywhere; }

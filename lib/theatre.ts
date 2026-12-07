@@ -1,4 +1,5 @@
 import type { MusicSnapshot } from './entertainment'
+import { defaultFavoriteTeams } from './sports-branding.ts'
 
 export const screens = ['left', 'right', 'table'] as const
 export type Screen = typeof screens[number]
@@ -6,7 +7,7 @@ export const modes = ['sports', 'cinema', 'game', 'music', 'ambient', 'events', 
 export type Mode = typeof modes[number]
 export type Presentation = 'full' | 'subtle' | 'focus'
 export type Rotation = 0 | 90 | 180 | 270
-export type SportView = 'visual' | 'score' | 'stats'
+export type SportView = 'visual' | 'score' | 'stats' | 'league'
 export type PieceColor = 'rose' | 'amber' | 'mint' | 'violet'
 export type MediaItem = { id: string; name: string; album: string; mime: string; url: string }
 export type Player = { name: string; position: number }
@@ -15,6 +16,8 @@ export type Settings = {
   rotation: Record<Screen, Rotation>
   presentation: Presentation
   broadcastDelay: number
+  favoriteTeams: string[]
+  sportsThemes: Record<Screen, string>
 }
 export type TheatreState = {
   mode: Mode
@@ -30,7 +33,7 @@ export type TheatreState = {
 export type Packet = { state: TheatreState; serverNow: number }
 export type Command =
   | { type: 'mode'; mode: Mode }
-  | { type: 'settings'; rotation?: { screen: Screen; degrees: Rotation }; presentation?: Presentation; broadcastDelay?: number }
+  | { type: 'settings'; rotation?: { screen: Screen; degrees: Rotation }; presentation?: Presentation; broadcastDelay?: number; favoriteTeams?: string[]; favoriteTeam?: { id: string; enabled: boolean }; sportsTheme?: { screen: Screen; theme: string } }
   | { type: 'sports'; follow?: boolean; gameId?: string | null; assignment?: { screen: Screen; gameId: string | null; view: SportView } }
   | { type: 'cinema'; movieId?: string | null; playing?: boolean; offset?: number }
   | { type: 'game'; action: 'start'; names: string[] }
@@ -46,9 +49,12 @@ export type Ack = { ok: true } | { ok: false; error: string }
 export function initialState(now = Date.now()): TheatreState {
   return {
     mode: 'off',
-    settings: { rotation: { left: 0, right: 0, table: 0 }, presentation: 'full', broadcastDelay: 0 },
+    settings: {
+      rotation: { left: 0, right: 0, table: 0 }, presentation: 'full', broadcastDelay: 0,
+      favoriteTeams: [...defaultFavoriteTeams], sportsThemes: { left: 'auto', right: 'auto', table: 'auto' },
+    },
     sports: { follow: true, gameId: null, assignments: {
-      left: { gameId: null, view: 'stats' }, right: { gameId: null, view: 'score' }, table: { gameId: null, view: 'visual' },
+      left: { gameId: null, view: 'stats' }, right: { gameId: null, view: 'league' }, table: { gameId: null, view: 'visual' },
     }, startedAt: now },
     cinema: { movieId: null, playing: false, startedAt: now, offset: 0 },
     game: { players: [], turn: 0, lastDraw: null, winner: null },

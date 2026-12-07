@@ -2,11 +2,12 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { boardColors, initialState, modes, pieceColors, screens } from '../lib/theatre.ts';
 import { movieCatalog, musicTracks } from '../lib/entertainment.ts';
 import { getGame } from '../lib/sports.ts';
+import { isSportsThemeChoice, isTeamId, TEAMS } from '../lib/sports-branding.ts';
 import { mediaItem } from './media.mjs';
 
 const presentations = ['full', 'subtle', 'focus'];
 const rotations = [0, 90, 180, 270];
-const views = ['visual', 'score', 'stats'];
+const views = ['visual', 'score', 'stats', 'league'];
 const own = (object, key) => Object.hasOwn(object, key);
 const isObject = (value) => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const elapsed = (item, now) => item.offset + (item.playing ? (now - item.startedAt) / 1000 : 0);
@@ -48,6 +49,26 @@ function updateSettings(settings, command) {
   if (own(command, 'broadcastDelay')) {
     requireValue(Number.isFinite(command.broadcastDelay) && command.broadcastDelay >= 0 && command.broadcastDelay <= 180, 'Enter a broadcast delay from 0 to 180 seconds.');
     settings.broadcastDelay = command.broadcastDelay;
+  }
+  if (own(command, 'favoriteTeams')) {
+    const favorites = command.favoriteTeams;
+    requireValue(Array.isArray(favorites) && favorites.length <= TEAMS.length && favorites.every(isTeamId), 'Choose favorite teams from the sports catalog.');
+    settings.favoriteTeams = [...new Set(favorites)];
+  }
+  if (own(command, 'favoriteTeam')) {
+    const favorite = command.favoriteTeam;
+    requireValue(isObject(favorite) && isTeamId(favorite.id) && typeof favorite.enabled === 'boolean',
+      'Choose a favorite team from the sports catalog.');
+    const favorites = new Set(settings.favoriteTeams);
+    if (favorite.enabled) favorites.add(favorite.id);
+    else favorites.delete(favorite.id);
+    settings.favoriteTeams = [...favorites];
+  }
+  if (own(command, 'sportsTheme')) {
+    const sportsTheme = command.sportsTheme;
+    requireValue(isObject(sportsTheme) && screens.includes(sportsTheme.screen) &&
+      isSportsThemeChoice(sportsTheme.theme), 'Choose a display and a sports theme.');
+    settings.sportsThemes[sportsTheme.screen] = sportsTheme.theme;
   }
 }
 
@@ -169,6 +190,12 @@ export function createController(store, onState, timeZone = 'America/New_York') 
     state.settings = {
       ...state.settings, ...saved,
       rotation: { ...state.settings.rotation, ...saved.rotation },
+      favoriteTeams: Array.isArray(saved.favoriteTeams)
+        ? saved.favoriteTeams.filter(isTeamId)
+        : state.settings.favoriteTeams,
+      sportsThemes: Object.fromEntries(screens.map((screen) => [
+        screen, isSportsThemeChoice(saved.sportsThemes?.[screen]) ? saved.sportsThemes[screen] : 'auto',
+      ])),
     };
   }
   const ambient = store.get('ambient');

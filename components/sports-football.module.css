@@ -1,0 +1,99 @@
+.broadcast {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: stretch;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: #090e0a;
+}
+
+.surface {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  background: radial-gradient(ellipse at center, #1c3320, #080c0a 80%);
+}
+
+.field {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.paint > path {
+  fill: none;
+  stroke: #f4f0d9;
+  opacity: .85;
+}
+
+.paint text, .paint g path {
+  fill: #f4f0d9;
+  opacity: .85;
+}
+
+.paint text {
+  font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  font-size: 29px;
+  font-weight: 750;
+}
+
+.endZoneName {
+  font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  font-size: 48px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.redZone rect { fill: #c23c27; opacity: .2; }
+.redZone path { stroke: #f36f4d; stroke-width: 4; opacity: .65; }
+
+.drive, .driveRecent {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.drive { stroke: #fff3c0; stroke-width: 12; opacity: .28; }
+.driveRecent {
+  stroke: #fff2b0;
+  stroke-width: 5;
+  stroke-dasharray: 1;
+  animation: advance .65s ease-out;
+}
+
+.scrimmage, .lineToGain, .ballAnchor {
+  transform: translateX(var(--field-x));
+  transition: transform .6s cubic-bezier(.2, .58, .25, 1);
+}
+
+.scrimmage path { stroke: #44b2ff; stroke-width: 5; }
+.lineToGain path { stroke: #ffdc54; stroke-width: 5; }
+.direction { fill: #fff4cf; stroke: #18221a; stroke-width: 2; paint-order: stroke fill; }
+
+.eventLabel {
+  fill: #fff5dc;
+  font-family: Arial, sans-serif;
+  font-weight: 800;
+  font-size: 23px;
+  letter-spacing: 1px;
+}
+
+.broadcast[data-presentation="subtle"] .driveRecent {
+  animation: none;
+}
+
+@keyframes advance {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrimmage, .lineToGain, .ballAnchor { transition: none; }
+  .driveRecent { animation: none; }
+}

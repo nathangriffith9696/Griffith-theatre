@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { GAMES } from '../lib/sports'
+import type { League } from '../lib/sports-branding'
 import { movieCatalog, musicTracks, formatPlaybackTime } from '../lib/entertainment'
 import { screens, type Command, type Screen, type SportView, type TheatreState } from '../lib/theatre'
 import styles from './remote.module.css'
@@ -13,8 +14,8 @@ function GamePicker({ label, value, select, disabled }: { label: string; value: 
   return <label>{label}
     <select value={value ?? ''} onChange={event => select(event.target.value || null)} disabled={disabled}>
       <option value="">Select a game</option>
-      {(['football', 'basketball'] as const).map(sport => <optgroup key={sport} label={sport === 'football' ? 'Football' : 'Basketball'}>
-        {GAMES.filter(game => game.sport === sport).map(game => <option key={game.id} value={game.id}>{game.away.city} {game.away.name} at {game.home.city} {game.home.name}</option>)}
+      {(['NFL', 'NCAA Football', 'NBA', 'NCAA Basketball'] satisfies League[]).map(league => <optgroup key={league} label={league}>
+        {GAMES.filter(game => game.league === league).map(game => <option key={game.id} value={game.id}>{game.away.city} {game.away.name} at {game.home.city} {game.home.name}</option>)}
       </optgroup>)}
     </select>
   </label>
@@ -38,7 +39,8 @@ function SportsControls({ state, dispatch, disabled }: { state: TheatreState; di
           <label>Display {screenLabels[screen]} as
             <select value={assignment.view} disabled={disabled} onChange={event => dispatch({ type: 'sports', assignment: { ...assignment, screen, view: event.target.value as SportView } })}>
               <option value="visual">Field or court</option>
-              <option value="score">Scoreboard</option>
+              <option value="score">Matchup scoreboard</option>
+              <option value="league">Around the League</option>
               <option value="stats">Game statistics</option>
             </select>
           </label>

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { access } from 'node:fs/promises';
 import test from 'node:test';
 import { createController } from '../server/controller.mjs';
 import { getGame, simulateGame } from '../lib/sports.ts';
+import { leagues, resolveTheme, TEAMS } from '../lib/sports-branding.ts';
+import { initialState } from '../lib/theatre.ts';
 
 function controller(timeZone) {
   const database = new Map();
@@ -50,4 +53,40 @@ test('simulated game clocks and scores are stable during broadcast delay and aft
     assert.ok(final.awayScore > beforeStart.awayScore);
     assert.ok(final.homeScore > beforeStart.homeScore);
   }
+});
+
+function luminance(color) {
+  const linear = color.slice(1).match(/../g).map((hex) => {
+    const value = Number.parseInt(hex, 16) / 255;
+    return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+  });
+  return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+}
+
+test('team logos are bundled and text has readable contrast across all four leagues', async () => {
+  assert.deepEqual([...new Set(TEAMS.map(({ league }) => league))], [...leagues]);
+  assert.equal(new Set(TEAMS.map(({ id }) => id)).size, TEAMS.length);
+  for (const brand of TEAMS) {
+    for (const logo of [brand.logo, brand.alternateLogo].filter(Boolean)) {
+      assert.ok(logo.startsWith('/sports-teams/'), `${brand.id} logo must be served locally`);
+      await access(new URL(`../public${logo}`, import.meta.url));
+    }
+    const [low, high] = [luminance(brand.text), luminance(brand.primary)].sort((a, b) => a - b);
+    assert.ok((high + .05) / (low + .05) >= 4.5, `${brand.id} text contrast`);
+  }
+});
+
+test('theme selection falls back to home and neutral, and custom has highest priority', () => {
+  const { settings } = initialState();
+  const rivalry = getGame('cin-cle');
+  const ordinary = getGame('det-gb');
+  assert.equal(resolveTheme(null, settings, 'left').source, 'neutral');
+  assert.equal(resolveTheme(ordinary, settings, 'left').team.id, 'nfl-gb');
+  assert.equal(resolveTheme(rivalry, settings, 'left').source, 'favorite');
+  settings.favoriteTeams = ['nfl-cin', 'nfl-cle'];
+  assert.equal(resolveTheme(rivalry, settings, 'left').team.id, 'nfl-cle');
+  settings.sportsThemes.left = 'neutral';
+  assert.equal(resolveTheme(rivalry, settings, 'left').team, null);
+  assert.equal(resolveTheme(rivalry, settings, 'left').source, 'custom');
+  assert.equal(resolveTheme(rivalry, settings, 'right').team.id, 'nfl-cle');
 });

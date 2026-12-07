@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 import { getGame } from '../lib/sports'
+import { leagues, TEAMS } from '../lib/sports-branding'
 import { movieCatalog } from '../lib/entertainment'
 import { modes, screens, type Command, type Mode, type Presentation, type Rotation, type Screen, type TheatreState } from '../lib/theatre'
 import { DelayField, ModeControls, screenLabels } from './remote-controls'
@@ -56,6 +57,52 @@ function PresentationPicker({ presentation, disabled, dispatch }: { presentation
   </>
 }
 
+function SportsBrandingSettings({ settings, disabled, dispatch }: {
+  settings: TheatreState['settings']
+  disabled: boolean
+  dispatch: (command: Command) => Promise<boolean>
+}) {
+  return <>
+    <Section title="Favorite teams" icon="sports">
+      <div className={styles.form} id="favorites">
+        <p className={styles.muted}>Automatic themes use a participating favorite. If both teams are favorites, the home team sets the theme.</p>
+        {leagues.map(league => {
+          const teams = TEAMS.filter(team => team.league === league)
+          const favoriteCount = teams.filter(team => settings.favoriteTeams.includes(team.id)).length
+          return <details className={styles.teamLeague} key={league}>
+            <summary>{league}<span>{favoriteCount} selected</span></summary>
+            <div className={styles.teamChoices}>
+              {teams.map(team => <label key={team.id}>
+                <input
+                  type="checkbox"
+                  checked={settings.favoriteTeams.includes(team.id)}
+                  disabled={disabled}
+                  onChange={event => void dispatch({ type: 'settings', favoriteTeam: { id: team.id, enabled: event.target.checked } })}
+                />
+                {team.fullName}
+              </label>)}
+            </div>
+          </details>
+        })}
+      </div>
+    </Section>
+    <Section title="Sports display themes" icon="table">
+      <div className={styles.form}>
+        {screens.map(screen => <label key={screen}>{screenLabels[screen]} sports theme
+          <select value={settings.sportsThemes[screen]} disabled={disabled}
+            onChange={event => void dispatch({ type: 'settings', sportsTheme: { screen, theme: event.target.value } })}>
+            <option value="auto">Automatic</option>
+            <option value="neutral">Neutral</option>
+            {leagues.map(league => <optgroup key={league} label={league}>
+              {TEAMS.filter(team => team.league === league).map(team => <option key={team.id} value={team.id}>{team.fullName}</option>)}
+            </optgroup>)}
+          </select>
+        </label>)}
+      </div>
+    </Section>
+  </>
+}
+
 export function RemoteDashboard({ page }: { page: 'remote' | 'settings' }) {
   const { state, connected, ready, hasSnapshot, send } = useTheatre()
   const [error, setError] = useState('')
@@ -89,7 +136,7 @@ export function RemoteDashboard({ page }: { page: 'remote' | 'settings' }) {
     </div>
     <main className={styles.content}>
       <div className={styles.intro}>
-        <div><h1>{page === 'remote' ? 'Theatre remote' : 'Theatre settings'}</h1><p>{page === 'remote' ? 'Control your three secondary displays.' : 'Set display orientation, presentation and sports timing.'}</p></div>
+        <div><h1>{page === 'remote' ? 'Theatre remote' : 'Theatre settings'}</h1><p>{page === 'remote' ? 'Control your three secondary displays.' : 'Set display orientation, presentation, sports timing and themes.'}</p></div>
         <span className={styles.status} role="status" data-connected={connected && ready}>{connected && ready ? 'Connected' : hasSnapshot ? 'Reconnecting' : 'Connecting'}</span>
       </div>
       {error && <p role="alert" className={styles.error}>{error}</p>}
@@ -124,16 +171,18 @@ export function RemoteDashboard({ page }: { page: 'remote' | 'settings' }) {
           </div>
         </div>
       </> : <div className={styles.columns}>
-        <Section title="Display rotation" icon="table">
-          <p className={styles.muted}>Rotate content to match how each television is installed.</p>
-          <div className={styles.form}>
-            {screens.map(screen => <label key={screen}>{screenLabels[screen]} rotation
-              <select value={state.settings.rotation[screen]} disabled={disabled} onChange={event => void dispatch({ type: 'settings', rotation: { screen, degrees: Number(event.target.value) as Rotation } })}>
-                {[0, 90, 180, 270].map(degrees => <option key={degrees} value={degrees}>{degrees}°</option>)}
-              </select>
-            </label>)}
-          </div>
-        </Section>
+        <div className={styles.stack}>
+          <Section title="Display rotation" icon="table">
+            <p className={styles.muted}>Rotate content to match how each television is installed.</p>
+            <div className={styles.form}>
+              {screens.map(screen => <label key={screen}>{screenLabels[screen]} rotation
+                <select value={state.settings.rotation[screen]} disabled={disabled} onChange={event => void dispatch({ type: 'settings', rotation: { screen, degrees: Number(event.target.value) as Rotation } })}>
+                  {[0, 90, 180, 270].map(degrees => <option key={degrees} value={degrees}>{degrees}°</option>)}
+                </select>
+              </label>)}
+            </div>
+          </Section>
+        </div>
         <div className={styles.stack}>
           <Section title="Presentation" icon="settings"><PresentationPicker presentation={state.settings.presentation} dispatch={dispatch} disabled={disabled} /></Section>
           <Section title="Sports timing" icon="sports"><div className={styles.form}>
@@ -141,6 +190,7 @@ export function RemoteDashboard({ page }: { page: 'remote' | 'settings' }) {
             <p className={styles.muted}>Delay the simulation clock when your main TV broadcast runs behind.</p>
           </div></Section>
         </div>
+        <SportsBrandingSettings settings={state.settings} dispatch={dispatch} disabled={disabled} />
       </div>}
       <footer className={styles.footer}>Griffith Theatre · Local control</footer>
     </main>

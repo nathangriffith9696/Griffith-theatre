@@ -1,0 +1,199 @@
+import type { Screen, Settings } from './theatre'
+
+export const leagues = ['NFL', 'NCAA Football', 'NBA', 'NCAA Basketball'] as const
+export type League = typeof leagues[number]
+
+export type TeamBrand = {
+  id: string
+  league: League
+  city: string
+  name: string
+  fullName: string
+  code: string
+  primary: string
+  secondary: string
+  accent: string
+  text: string
+  logo: string
+  alternateLogo?: string
+  color: string
+}
+
+export type SportsTheme = {
+  name: string
+  background: string
+  primary: string
+  secondary: string
+  accent: string
+  text: string
+  team: TeamBrand | null
+  source: 'custom' | 'favorite' | 'home' | 'neutral'
+}
+
+type TeamRow = readonly [
+  slug: string,
+  city: string,
+  name: string,
+  code: string,
+  primary: string,
+  secondary: string,
+  accent: string,
+  artwork?: string,
+]
+
+const nfl: readonly TeamRow[] = [
+  ['cin', 'Cincinnati', 'Bengals', 'CIN', '#fb4f14', '#000000', '#ff763f'],
+  ['cle', 'Cleveland', 'Browns', 'CLE', '#ff3c00', '#311d00', '#ff8d57'],
+  ['det', 'Detroit', 'Lions', 'DET', '#0076b6', '#b0b7bc', '#67bfff'],
+  ['gb', 'Green Bay', 'Packers', 'GB', '#203731', '#ffb612', '#ffc52e'],
+  ['pit', 'Pittsburgh', 'Steelers', 'PIT', '#101820', '#ffb612', '#ffcf42'],
+  ['bal', 'Baltimore', 'Ravens', 'BAL', '#241773', '#000000', '#b69bef'],
+  ['buf', 'Buffalo', 'Bills', 'BUF', '#00338d', '#c60c30', '#6ca6ff'],
+  ['mia', 'Miami', 'Dolphins', 'MIA', '#008e97', '#fc4c02', '#48d7d9'],
+  ['kc', 'Kansas City', 'Chiefs', 'KC', '#e31837', '#ffb81c', '#ff6478'],
+  ['den', 'Denver', 'Broncos', 'DEN', '#fb4f14', '#002244', '#ff8e63'],
+  ['phi', 'Philadelphia', 'Eagles', 'PHI', '#004c54', '#a5acaf', '#68ccc7'],
+  ['dal', 'Dallas', 'Cowboys', 'DAL', '#003594', '#869397', '#a5c5f8'],
+]
+
+const collegeFootball: readonly TeamRow[] = [
+  ['osu', 'Ohio State', 'Buckeyes', 'OSU', '#bb0000', '#666666', '#fc676d', '194'],
+  ['mich', 'Michigan', 'Wolverines', 'MICH', '#00274c', '#ffcb05', '#ffdb42', '130'],
+  ['uga', 'Georgia', 'Bulldogs', 'UGA', '#ba0c2f', '#000000', '#ff6879', '61'],
+  ['bama', 'Alabama', 'Crimson Tide', 'BAMA', '#9e1b32', '#828a8f', '#f98595', '333'],
+  ['texas', 'Texas', 'Longhorns', 'TEX', '#bf5700', '#333f48', '#f99a51', '251'],
+  ['psu', 'Penn State', 'Nittany Lions', 'PSU', '#041e42', '#ffffff', '#b2ceff', '213'],
+  ['oreg', 'Oregon', 'Ducks', 'ORE', '#154733', '#fee123', '#f7e257', '2483'],
+  ['nd', 'Notre Dame', 'Fighting Irish', 'ND', '#0c2340', '#c99700', '#f7cb64', '87'],
+  ['tenn', 'Tennessee', 'Volunteers', 'TENN', '#ff8200', '#58595b', '#ffaf63', '2633'],
+  ['lsu', 'LSU', 'Tigers', 'LSU', '#461d7c', '#fdd023', '#d6aeff', '99'],
+  ['usc', 'USC', 'Trojans', 'USC', '#990000', '#ffcc00', '#ffb844', '30'],
+  ['clem', 'Clemson', 'Tigers', 'CLEM', '#f56600', '#522d80', '#ff9c58', '228'],
+]
+
+const nba: readonly TeamRow[] = [
+  ['bos', 'Boston', 'Celtics', 'BOS', '#007a33', '#ba9653', '#4dc883'],
+  ['cle', 'Cleveland', 'Cavaliers', 'CLE', '#860038', '#041e42', '#ffb81c'],
+  ['chi', 'Chicago', 'Bulls', 'CHI', '#ce1141', '#000000', '#fa6d84'],
+  ['nyk', 'New York', 'Knicks', 'NYK', '#006bb6', '#f58426', '#ff9e55', 'ny'],
+  ['lal', 'Los Angeles', 'Lakers', 'LAL', '#552583', '#fdb927', '#ffd569'],
+  ['gsw', 'Golden State', 'Warriors', 'GSW', '#1d428a', '#ffc72c', '#ffd745', 'gs'],
+  ['mil', 'Milwaukee', 'Bucks', 'MIL', '#00471b', '#eee1c6', '#9ad8a5'],
+  ['phx', 'Phoenix', 'Suns', 'PHX', '#1d1160', '#e56020', '#ff935a'],
+  ['den', 'Denver', 'Nuggets', 'DEN', '#0e2240', '#fec524', '#ffd565'],
+  ['dal', 'Dallas', 'Mavericks', 'DAL', '#00538c', '#002b5e', '#79baff'],
+  ['mia', 'Miami', 'Heat', 'MIA', '#98002e', '#f9a01b', '#ff8b9d'],
+  ['phi', 'Philadelphia', '76ers', 'PHI', '#006bb6', '#ed174c', '#72bcff'],
+]
+
+const collegeBasketball: readonly TeamRow[] = [
+  collegeFootball[0],
+  collegeFootball[1],
+  ['duke', 'Duke', 'Blue Devils', 'DUKE', '#003087', '#ffffff', '#8dabff', '150'],
+  ['unc', 'North Carolina', 'Tar Heels', 'UNC', '#7bafd4', '#13294b', '#a7d9fc', '153'],
+  ['ku', 'Kansas', 'Jayhawks', 'KU', '#0051ba', '#e8000d', '#7eb5ff', '2305'],
+  ['uk', 'Kentucky', 'Wildcats', 'UK', '#0033a0', '#ffffff', '#8faeff', '96'],
+  ['pur', 'Purdue', 'Boilermakers', 'PUR', '#8e6f3e', '#000000', '#ddc793', '2509'],
+  ['ind', 'Indiana', 'Hoosiers', 'IND', '#990000', '#eeedeb', '#ff8f94', '84'],
+  ['uconn', 'UConn', 'Huskies', 'UCONN', '#000e2f', '#e4002b', '#a6b8ee', '41'],
+  ['gonz', 'Gonzaga', 'Bulldogs', 'GONZ', '#002967', '#c8102e', '#9cb8f2', '2250'],
+  ['msu', 'Michigan State', 'Spartans', 'MSU', '#18453b', '#ffffff', '#8dcaba', '127'],
+  ['ill', 'Illinois', 'Fighting Illini', 'ILL', '#e84a27', '#13294b', '#ff917b', '356'],
+]
+
+const alternateArtwork = new Set([
+  'nba-phi', 'nfl-dal', 'nfl-den', 'nfl-gb', 'ncaa-127', 'ncaa-130', 'ncaa-150',
+  'ncaa-153', 'ncaa-194', 'ncaa-213', 'ncaa-2250', 'ncaa-228', 'ncaa-2305',
+  'ncaa-2483', 'ncaa-251', 'ncaa-2633', 'ncaa-333', 'ncaa-356', 'ncaa-84',
+  'ncaa-87', 'ncaa-96', 'ncaa-99',
+])
+const artworkRoot = '/sports-teams/'
+
+function channels(hex: string) {
+  return [1, 3, 5].map(index => Number.parseInt(hex.slice(index, index + 2), 16))
+}
+
+function textOn(background: string) {
+  const [r, g, b] = channels(background).map(channel => {
+    const intensity = channel / 255
+    return intensity <= .04045 ? intensity / 12.92 : ((intensity + .055) / 1.055) ** 2.4
+  })
+  const luminance = .2126 * r + .7152 * g + .0722 * b
+  return luminance > .179 ? '#000000' : '#ffffff'
+}
+
+function darken(color: string) {
+  return '#' + channels(color).map(channel => Math.round(channel * .18 + 8).toString(16).padStart(2, '0')).join('')
+}
+
+function buildTeams(league: League, prefix: string, rows: readonly TeamRow[]): TeamBrand[] {
+  return rows.map(([slug, city, name, code, primary, secondary, accent, artwork = slug]) => {
+    const id = prefix + '-' + slug
+    const artworkId = prefix.startsWith('ncaa') ? 'ncaa-' + artwork : prefix + '-' + artwork
+    return {
+      id, league, city, name, code, primary, secondary, accent,
+      fullName: city + ' ' + name,
+      text: textOn(primary),
+      color: accent,
+      logo: artworkRoot + artworkId + '.png',
+      alternateLogo: alternateArtwork.has(artworkId) ? artworkRoot + artworkId + '-dark.png' : undefined,
+    }
+  })
+}
+
+export const TEAMS: readonly TeamBrand[] = [
+  ...buildTeams('NFL', 'nfl', nfl),
+  ...buildTeams('NCAA Football', 'ncaaf', collegeFootball),
+  ...buildTeams('NBA', 'nba', nba),
+  ...buildTeams('NCAA Basketball', 'ncaam', collegeBasketball),
+]
+
+const byId = new Map(TEAMS.map(brand => [brand.id, brand]))
+export const defaultFavoriteTeams = ['nfl-cle', 'ncaaf-osu', 'ncaam-osu', 'nba-cle'] as const
+
+export function isTeamId(value: unknown): value is string {
+  return typeof value === 'string' && byId.has(value)
+}
+
+export function isSportsThemeChoice(value: unknown): value is string {
+  return value === 'auto' || value === 'neutral' || isTeamId(value)
+}
+
+export function team(id: string): TeamBrand {
+  const brand = byId.get(id)
+  if (!brand) throw new Error('Unknown team: ' + id)
+  return brand
+}
+
+const neutral: SportsTheme = {
+  name: 'Neutral', background: '#101b28', primary: '#243a52', secondary: '#526e87',
+  accent: '#a8dafa', text: '#ffffff', team: null, source: 'neutral',
+}
+
+function teamTheme(brand: TeamBrand, source: SportsTheme['source']): SportsTheme {
+  return {
+    name: brand.fullName,
+    background: darken(brand.primary),
+    primary: brand.primary,
+    secondary: brand.secondary,
+    accent: brand.accent,
+    text: textOn(darken(brand.primary)),
+    team: brand,
+    source,
+  }
+}
+
+export function resolveTheme(
+  game: { away: TeamBrand; home: TeamBrand } | null | undefined,
+  settings: Pick<Settings, 'favoriteTeams' | 'sportsThemes'>,
+  screen: Screen,
+): SportsTheme {
+  const preference = settings.sportsThemes[screen]
+  if (preference === 'neutral') return { ...neutral, source: 'custom' }
+  const preferredTeam = byId.get(preference)
+  if (preferredTeam) return teamTheme(preferredTeam, 'custom')
+  if (!game) return neutral
+  if (settings.favoriteTeams.includes(game.home.id)) return teamTheme(game.home, 'favorite')
+  if (settings.favoriteTeams.includes(game.away.id)) return teamTheme(game.away, 'favorite')
+  return teamTheme(game.home, 'home')
+}
