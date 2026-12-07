@@ -48,7 +48,7 @@ export function initialState(now = Date.now()): TheatreState {
     mode: 'off',
     settings: { rotation: { left: 0, right: 0, table: 0 }, presentation: 'full', broadcastDelay: 0 },
     sports: { follow: true, gameId: null, assignments: {
-      left: { gameId: null, view: 'visual' }, right: { gameId: null, view: 'score' }, table: { gameId: null, view: 'stats' },
+      left: { gameId: null, view: 'stats' }, right: { gameId: null, view: 'score' }, table: { gameId: null, view: 'visual' },
     }, startedAt: now },
     cinema: { movieId: null, playing: false, startedAt: now, offset: 0 },
     game: { players: [], turn: 0, lastDraw: null, winner: null },
