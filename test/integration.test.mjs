@@ -93,7 +93,8 @@ test('the production server connects remotes, TVs, and persistent local storage'
     const left = displays.find(({ screen }) => screen === 'left').page;
     const right = displays.find(({ screen }) => screen === 'right').page;
     const table = displays.find(({ screen }) => screen === 'table').page;
-    await left.getByRole('img', { name: /Cincinnati possession/ }).waitFor({ timeout: 8000 });
+    await preview.locator('[data-screen="table"]').getByRole('img', { name: /Cincinnati possession/ }).waitFor({ timeout: 8000 });
+    await table.getByRole('img', { name: /Cincinnati possession/ }).waitFor({ timeout: 8000 });
     await phone.getByRole('button', { name: 'Cinema', exact: true }).click();
     await phone.getByRole('combobox', { name: /^Movie/ }).selectOption('afterlight');
     await phone.getByRole('button', { name: 'Start progress' }).click();
