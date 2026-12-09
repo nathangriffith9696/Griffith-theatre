@@ -1,4 +1,4 @@
-import { memo, useId, type CSSProperties } from "react";
+import { memo, useId, type CSSProperties, type SVGProps } from "react";
 import { BroadcastScorebar, type BroadcastProps } from "./sports-broadcast";
 import styles from "./sports-football.module.css";
 
@@ -84,17 +84,21 @@ function EndZone({ team, left }: { team: Team; left?: boolean }) {
   );
 }
 
-function GameAction({ snapshot }: { snapshot: BroadcastProps["snapshot"] }) {
-  const { footballPlay, footballEvent, driveHistory, playElapsedMs, redZone, goalToGo, period } = snapshot;
+type FootballActionProps = Pick<BroadcastProps["snapshot"], "footballEvent" | "driveHistory" | "playElapsedMs" | "redZone" | "goalToGo" | "possession"> & {
+  footballPlay: { yard: number; firstDown: number; side: 0 | 1 };
+  period: string | null;
+  direction?: 1 | -1;
+};
+
+export function FootballAction({ footballPlay, footballEvent, driveHistory, playElapsedMs, redZone, goalToGo, period, possession, direction = footballPlay.side === 0 ? 1 : -1 }: FootballActionProps) {
   const x = fieldX(footballPlay.yard);
   const firstDown = fieldX(footballPlay.firstDown);
-  const goalX = footballPlay.side === 0 ? 1100 : 100;
-  const direction = footballPlay.side === 0 ? 1 : -1;
+  const goalX = direction === 1 ? 1100 : 100;
   const prior = driveHistory.at(-2);
   const activeEvent = period !== "Final" && footballEvent !== "drive" && playElapsedMs < 4700;
   const appear = Math.max(0, Math.min(1, playElapsedMs / 1300));
   const pulse = Math.pow(1 - appear, 0.72);
-  const color = snapshot.possession.accent;
+  const color = possession.accent;
   const path = driveHistory.map((yard, i) => `${i === 0 ? "M" : "L"}${fieldX(yard)} ${center}`).join(" ");
   const eventLabel = footballEvent === "touchdown" ? "Touchdown" : footballEvent === "field-goal" ? "Field goal" : "Turnover";
 
@@ -161,39 +165,47 @@ function GameAction({ snapshot }: { snapshot: BroadcastProps["snapshot"] }) {
   );
 }
 
-export function SportsFootball(props: BroadcastProps) {
-  const { game, snapshot, presentation } = props;
+export function FootballField({ game, children, ...svg }: SVGProps<SVGSVGElement> & { game: BroadcastProps["game"] }) {
   const id = useId();
   const college = game.league === "NCAA Football";
+  return (
+    <svg viewBox={`-8 -8 ${fieldWidth + 16} ${fieldHeight + 16}`} className={styles.field} {...svg}>
+      <defs>
+        <pattern id={`${id}-turf`} width="97" height="71" patternUnits="userSpaceOnUse" viewBox="0 0 97 71">
+          <path d={blades[0]} stroke="#b4d5a2" strokeWidth=".9" opacity=".27" />
+          <path d={blades[1]} stroke="#141f16" strokeWidth="1.2" opacity=".36" />
+        </pattern>
+        <radialGradient id={`${id}-light`} cx=".5" cy=".46" r=".72">
+          <stop offset="0" stopColor="#dcf1b8" stopOpacity=".1" />
+          <stop offset="1" stopColor="#07150b" stopOpacity=".28" />
+        </radialGradient>
+      </defs>
+      <rect x="-8" y="-8" width={fieldWidth + 16} height={fieldHeight + 16} fill="#112817" />
+      <rect width={fieldWidth} height={fieldHeight} fill="#3e6937" />
+      {Array.from({ length: 10 }, (_, index) => (
+        <rect key={index} x={100 + index * 100} width="100" height={fieldHeight} fill={index % 2 === 0 ? "#315f25" : "#40782c"} />
+      ))}
+      <EndZone team={game.away} left />
+      <EndZone team={game.home} />
+      <rect width={fieldWidth} height={fieldHeight} fill={`url(#${id}-turf)`} />
+      <rect width={fieldWidth} height={fieldHeight} fill={`url(#${id}-light)`} />
+      <image href={game.home.alternateLogo ?? game.home.logo} x={midfield - 77} y={center - 77} width="154" height="154" opacity=".79" />
+      <YardMarks college={college} />
+      <rect width={fieldWidth} height={fieldHeight} fill="none" stroke="#f2f0d9" strokeWidth="3" />
+      {children}
+    </svg>
+  );
+}
+
+export function SportsFootball(props: BroadcastProps) {
+  const { game, snapshot, presentation } = props;
   const finished = snapshot.period === "Final";
   return (
     <section className={styles.broadcast} aria-label={`${game.away.fullName} at ${game.home.fullName} football`} data-presentation={presentation}>
       <figure className={styles.surface}>
-        <svg viewBox={`-8 -8 ${fieldWidth + 16} ${fieldHeight + 16}`} className={styles.field} role="img" aria-label={finished ? "Football field at the end of the game" : `Football field. ${snapshot.possession.city} possession at ${snapshot.fieldPosition}. ${snapshot.play}`}>
-          <defs>
-            <pattern id={`${id}-turf`} width="97" height="71" patternUnits="userSpaceOnUse" viewBox="0 0 97 71">
-              <path d={blades[0]} stroke="#b4d5a2" strokeWidth=".9" opacity=".27" />
-              <path d={blades[1]} stroke="#141f16" strokeWidth="1.2" opacity=".36" />
-            </pattern>
-            <radialGradient id={`${id}-light`} cx=".5" cy=".46" r=".72">
-              <stop offset="0" stopColor="#dcf1b8" stopOpacity=".1" />
-              <stop offset="1" stopColor="#07150b" stopOpacity=".28" />
-            </radialGradient>
-          </defs>
-          <rect x="-8" y="-8" width={fieldWidth + 16} height={fieldHeight + 16} fill="#112817" />
-          <rect width={fieldWidth} height={fieldHeight} fill="#3e6937" />
-          {Array.from({ length: 10 }, (_, index) => (
-            <rect key={index} x={100 + index * 100} width="100" height={fieldHeight} fill={index % 2 === 0 ? "#315f25" : "#40782c"} />
-          ))}
-          <EndZone team={game.away} left />
-          <EndZone team={game.home} />
-          <rect width={fieldWidth} height={fieldHeight} fill={`url(#${id}-turf)`} />
-          <rect width={fieldWidth} height={fieldHeight} fill={`url(#${id}-light)`} />
-          <image href={game.home.alternateLogo ?? game.home.logo} x={midfield - 77} y={center - 77} width="154" height="154" opacity=".79" />
-          <YardMarks college={college} />
-          <rect width={fieldWidth} height={fieldHeight} fill="none" stroke="#f2f0d9" strokeWidth="3" />
-          {!finished && <GameAction snapshot={snapshot} />}
-        </svg>
+        <FootballField game={game} role="img" aria-label={finished ? "Football field at the end of the game" : `Football field. ${snapshot.possession.city} possession at ${snapshot.fieldPosition}. ${snapshot.play}`}>
+          {!finished && <FootballAction {...snapshot} />}
+        </FootballField>
       </figure>
       <BroadcastScorebar {...props} />
     </section>

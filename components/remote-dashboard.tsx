@@ -12,7 +12,7 @@ import { useTheatre } from './theatre-provider'
 import styles from './remote.module.css'
 
 const modeInfo: Record<Mode, { label: string; caption: string; summary: string }> = {
-  sports: { label: 'Game Day', caption: 'Live-style scoreboards', summary: 'Follow one matchup or assign a different game to each screen.' },
+  sports: { label: 'Game Day', caption: 'Live sports & simulation', summary: 'Follow one matchup or assign a different game to each screen.' },
   cinema: { label: 'Cinema', caption: 'Movie posters & progress', summary: 'Browse the poster gallery and sync movie progress with the main TV.' },
   game: { label: 'Game Night', caption: 'Play the board together', summary: 'Set up players and draw cards in a shared board game.' },
   music: { label: 'Music', caption: 'Artwork, lyrics & queue', summary: 'See what’s playing across the room and collect guest requests.' },
@@ -31,7 +31,9 @@ function Section({ title, icon, children, shortcut }: { title: string; icon: Rem
 
 function descriptionFor(state: TheatreState, screen: Screen) {
   if (state.mode === 'sports') {
-    const game = getGame(state.sports.follow ? state.sports.gameId : state.sports.assignments[screen].gameId)
+    const { sports } = state
+    const id = sports.follow ? sports.gameId : sports.assignments[screen].gameId
+    const game = sports.source === 'simulation' ? getGame(id) : id && (sports.feed.games[id]?.game ?? sports.feed.choices.find(choice => choice.id === id))
     if (!game) return 'Awaiting game selection'
     return `${game.away.code} at ${game.home.code}`
   }
@@ -187,7 +189,7 @@ export function RemoteDashboard({ page }: { page: 'remote' | 'settings' }) {
           <Section title="Presentation" icon="settings"><PresentationPicker presentation={state.settings.presentation} dispatch={dispatch} disabled={disabled} /></Section>
           <Section title="Sports timing" icon="sports"><div className={styles.form}>
             <DelayField key={state.settings.broadcastDelay} delay={state.settings.broadcastDelay} dispatch={dispatch} disabled={disabled} />
-            <p className={styles.muted}>Delay the simulation clock when your main TV broadcast runs behind.</p>
+            <p className={styles.muted}>Match the delay to the main TV broadcast. In Live, only the watched matchup is delayed.</p>
           </div></Section>
         </div>
         <SportsBrandingSettings settings={state.settings} dispatch={dispatch} disabled={disabled} />

@@ -1,6 +1,6 @@
 # Griffith Theatre
 
-A local web app for three secondary TVs and an iPhone remote. The main 98-inch TV stays under manual control. Next.js renders the interface, Socket.IO distributes commands and state, and SQLite stores display settings and gallery metadata. The application runs without AI or external accounts.
+A local web app for three secondary TVs and an iPhone remote. The main 98-inch TV stays under manual control. Next.js renders the interface, Socket.IO distributes commands and state, and SQLite stores display settings and gallery metadata. The application runs without AI. Live Game Day uses an optional account for the free sports feed.
 
 ## Install on macOS
 
@@ -31,7 +31,7 @@ If a TV browser does not offer fullscreen, use its own chrome controls where ava
 
 ## How to use the prototype
 
-- **Game Day** opens with a fresh selection. Pick a simulated NFL, NCAA Football, NBA, or NCAA Basketball matchup for Follow Game. The left screen shows stats, the right shows scores around the league, and the table shows the field or court. In Custom, choose a matchup and view for each screen. Set favorite teams, per-display themes, and broadcast delay in Settings.
+- **Game Day** opens with a fresh selection. Pick a live NFL or NBA matchup, try the four simulated leagues, or step through Developer Replay. The left screen shows stats, the right shows scores around the league, and the table shows the field or court. In Custom, choose a matchup and view for each screen. Set favorite teams, per-display themes, and broadcast delay in Settings.
 - **Cinema** rotates original sample posters while browsing. Pick a title, then use the play, pause, or elapsed-time controls when the main TV's movie starts or changes position.
 - **Game Night** starts a local turn-based race. Add players and draw from the phone. The screens show the current player, standings, and the original game board.
 - **Music** uses an example playback state and queue. Guests can submit requests through the QR page. The display fades after playback has been paused for 30 seconds. Guest requests are session data.
@@ -40,7 +40,7 @@ If a TV browser does not offer fullscreen, use its own chrome controls where ava
 - **News** uses simulated headlines, forecast, radar, and dashboard items for Norwalk, Ohio. Times and dates use Eastern time.
 - **Off** blacks out the secondary displays.
 
-Sports, movie metadata, music playback and lyrics, and news feeds are simulated. The demo does not stream commercial movies or music. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the remaining provider and hardware work.
+Movie metadata, music playback and lyrics, and news feeds are simulated. The demo does not stream commercial movies or music. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the remaining provider and hardware work.
 
 ## Development and data
 
@@ -56,3 +56,14 @@ Run the tests after building. For browser tests on macOS, install the browser wi
 Settings and media live in the local `data/` directory by default. You can set `DATA_DIR` to an absolute path outside the checkout, or set `PORT` and `HOST` for a different listener. `THEATRE_TIME_ZONE` configures the New Year target and defaults to `America/New_York`. To migrate to another computer, stop the server, copy the data directory, and configure the new host. The application starts in Off and keeps sports selections, playback, and board state in memory.
 
 The custom Node server accepts commands, validates updates, and sends authoritative snapshots to all active clients. Clients estimate server time with a round-trip measurement. On reconnect they receive the current snapshot instead of replaying inputs. Mode renderers and provider interfaces allow later expansion without changing the display routes.
+
+## Live Game Day setup
+
+1. Create a free BALLDONTLIE account and copy its API key from the account dashboard. The NFL and NBA Games endpoints are available on the free plan. Do not activate a trial or paid tier for this setup.
+2. In the repository root on the theatre host, create `.env.local` and add `BALLDONTLIE_API_KEY=your_key_here`. Keep this file on the host. Git ignores it, and the browser never receives the key.
+3. Run `npm run build`, then start the production server with `node --env-file=.env.local server.mjs --production`. Run `npm start` for a credential-free installation using the Simulation and Developer Replay sources.
+4. Open `/remote` on the phone and choose **Game Day → Live**. Pick a game under **Matchup** in Follow Game. In Custom Mode, set **Main TV matchup** and assign each display independently.
+5. Set **Broadcast delay** between 0 and 180 seconds using the same broadcast you watch on the main TV. The watched game displays the newest observation received at least that many seconds earlier. Other matchups update as soon as the server receives them. Polling cadence and upstream feed latency also affect the match with your TV.
+6. Open `/preview` or the individual display routes. If the watched game shows **Syncing to broadcast**, wait for a sufficiently old observation. The delayed final remains available on the selected matchup after the game leaves the picker.
+
+**Developer Replay** uses labeled local fixtures. Use play, pause, next play and the speed selector to exercise field position, shot charts, and delayed results without a key. Replay speed changes when observations arrive. Spoiler delay still uses real elapsed time from receipt.

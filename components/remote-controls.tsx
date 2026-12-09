@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { GAMES } from '../lib/sports'
+import { GAMES, type Game } from '../lib/sports'
+import { replaySpeeds, type ReplaySpeed, type SportsSource } from '../lib/live-sports'
 import type { League } from '../lib/sports-branding'
 import { movieCatalog, musicTracks, formatPlaybackTime } from '../lib/entertainment'
 import { screens, type Command, type Screen, type SportView, type TheatreState } from '../lib/theatre'
@@ -10,43 +11,131 @@ import styles from './remote.module.css'
 export const screenLabels: Record<Screen, string> = { left: 'Left TV', right: 'Right TV', table: 'Coffee table' }
 type Dispatch = (command: Command) => Promise<boolean>
 
-function GamePicker({ label, value, select, disabled }: { label: string; value: string | null; select: (value: string | null) => void; disabled: boolean }) {
+const sources: { value: SportsSource; label: string }[] = [
+  { value: 'live', label: 'Live' },
+  { value: 'simulation', label: 'Simulation' },
+  { value: 'replay', label: 'Developer Replay' },
+]
+
+const gameGroups: { league: League; label: string }[] = [
+  { league: 'NFL', label: 'Football · NFL' },
+  { league: 'NCAA Football', label: 'Football · NCAA' },
+  { league: 'NBA', label: 'Basketball · NBA' },
+  { league: 'NCAA Basketball', label: 'Basketball · NCAA' },
+]
+
+type SportsState = TheatreState['sports']
+
+function matchupLabel(game: Game) {
+  return `${game.away.fullName} at ${game.home.fullName}`
+}
+
+function GamePicker({ label, value, sports, select, disabled }: {
+  label: string
+  value: string | null
+  sports: SportsState
+  select: (value: string | null) => void
+  disabled: boolean
+}) {
+  const choices = sports.source === 'simulation' ? GAMES : sports.feed.choices
+  const retained = value ? sports.feed.games[value]?.game : undefined
+  const showRetained = value !== null && !choices.some(game => game.id === value)
   return <label>{label}
     <select value={value ?? ''} onChange={event => select(event.target.value || null)} disabled={disabled}>
       <option value="">Select a game</option>
-      {(['NFL', 'NCAA Football', 'NBA', 'NCAA Basketball'] satisfies League[]).map(league => <optgroup key={league} label={league}>
-        {GAMES.filter(game => game.league === league).map(game => <option key={game.id} value={game.id}>{game.away.city} {game.away.name} at {game.home.city} {game.home.name}</option>)}
-      </optgroup>)}
+      {showRetained && <option value={value} disabled hidden>{retained ? matchupLabel(retained) : 'Current selection'}</option>}
+      {gameGroups.map(({ league, label: groupLabel }) => {
+        const games = choices.filter(game => game.league === league)
+        return games.length > 0 && <optgroup key={league} label={groupLabel}>
+          {games.map(game => <option key={game.id} value={game.id}>{matchupLabel(game)}</option>)}
+        </optgroup>
+      })}
     </select>
   </label>
 }
 
+function LiveFeedStatus({ feed }: { feed: SportsState['feed'] }) {
+  const statuses = (['NFL', 'NBA'] as const).map(league => ({ league, status: feed.leagues[league]?.status ?? 'loading' }))
+  const messages = statuses.flatMap(({ league, status }) => {
+    if (status === 'unconfigured') return [`${league} live data needs a BALLDONTLIE API key.`]
+    if (status === 'unavailable') return [`${league} live data is temporarily unavailable. Previously confirmed results may be stale.`]
+    return []
+  })
+  if (!feed.choices.length && statuses.every(({ status }) => status === 'ok')) messages.push('No live games available.')
+  if (statuses.some(({ status }) => status === 'loading')) messages.push('Checking for live games…')
+
+  return <div aria-live="polite" className={messages.length ? styles.form : undefined}>
+    {messages.map(message => <p key={message} className={styles.muted}>{message}</p>)}
+  </div>
+}
+
+function ReplayControls({ replay, dispatch, disabled }: {
+  replay: SportsState['replay']
+  dispatch: Dispatch
+  disabled: boolean
+}) {
+  return <fieldset className={styles.form}>
+    <legend>Replay playback</legend>
+    <div className={styles.actions}>
+      <button type="button" className={styles.action} disabled={disabled}
+        onClick={() => void dispatch({ type: 'sports', replay: { action: replay.playing ? 'pause' : 'play' } })}>
+        {replay.playing ? 'Pause replay' : 'Play replay'}
+      </button>
+      <button type="button" className={`${styles.action} ${styles.secondary}`} disabled={disabled}
+        onClick={() => void dispatch({ type: 'sports', replay: { action: 'next' } })}>
+        Next play
+      </button>
+    </div>
+    <label>Replay speed
+      <select value={replay.speed} disabled={disabled}
+        onChange={event => void dispatch({ type: 'sports', replay: { action: 'speed', speed: Number(event.target.value) as ReplaySpeed } })}>
+        {replaySpeeds.map(speed => <option key={speed} value={speed}>{speed}×</option>)}
+      </select>
+    </label>
+  </fieldset>
+}
+
 function SportsControls({ state, dispatch, disabled }: { state: TheatreState; dispatch: Dispatch; disabled: boolean }) {
   const { sports, settings } = state
+  const { source } = sports
   return <div className={styles.form}>
-    <span className={styles.tag}>Simulated matchups</span>
+    <div className={styles.segmented} role="group" aria-label="Sports source">
+      {sources.map(({ value, label }) => <button key={value} type="button" aria-pressed={source === value} disabled={disabled}
+        onClick={() => void dispatch({ type: 'sports', source: value })}>{label}</button>)}
+    </div>
+    {source === 'simulation' && <span className={styles.tag}>Simulated matchups</span>}
+    {source === 'replay' && <span className={styles.tag}>Developer Replay · Fixture data</span>}
+    {source === 'live' && <LiveFeedStatus feed={sports.feed} />}
     <div className={styles.segmented} role="group" aria-label="Game assignment">
       <button type="button" aria-pressed={sports.follow} disabled={disabled} onClick={() => dispatch({ type: 'sports', follow: true })}>Follow Game</button>
       <button type="button" aria-pressed={!sports.follow} disabled={disabled} onClick={() => dispatch({ type: 'sports', follow: false })}>Custom</button>
     </div>
     {sports.follow
-      ? <GamePicker label="Matchup" value={sports.gameId} select={gameId => dispatch({ type: 'sports', gameId })} disabled={disabled} />
-      : screens.map(screen => {
-        const assignment = sports.assignments[screen]
-        return <fieldset key={screen} className={styles.form}>
-          <legend>{screenLabels[screen]}</legend>
-          <GamePicker label={`${screenLabels[screen]} matchup`} value={assignment.gameId} disabled={disabled} select={gameId => dispatch({ type: 'sports', assignment: { screen, gameId } })} />
-          <label>Display {screenLabels[screen]} as
-            <select value={assignment.view} disabled={disabled} onChange={event => dispatch({ type: 'sports', assignment: { screen, view: event.target.value as SportView } })}>
-              <option value="visual">Field or court</option>
-              <option value="score">Matchup scoreboard</option>
-              <option value="league">Around the League</option>
-              <option value="stats">Game statistics</option>
-            </select>
-          </label>
-        </fieldset>
-      })}
+      ? <GamePicker label="Matchup" value={sports.gameId} sports={sports} select={gameId => dispatch({ type: 'sports', gameId })} disabled={disabled} />
+      : <>
+        {source !== 'simulation' && <>
+          <GamePicker label="Main TV matchup" value={sports.watchedId} sports={sports} select={watchedId => dispatch({ type: 'sports', watchedId })} disabled={disabled} />
+          <p className={styles.muted}>Pick the game you’re watching on the main TV. Broadcast delay follows that matchup across the room.</p>
+        </>}
+        {screens.map(screen => {
+          const assignment = sports.assignments[screen]
+          return <fieldset key={screen} className={styles.form}>
+            <legend>{screenLabels[screen]}</legend>
+            <GamePicker label={`${screenLabels[screen]} matchup`} value={assignment.gameId} sports={sports} disabled={disabled}
+              select={gameId => dispatch({ type: 'sports', assignment: { screen, gameId } })} />
+            <label>Display {screenLabels[screen]} as
+              <select value={assignment.view} disabled={disabled} onChange={event => dispatch({ type: 'sports', assignment: { screen, view: event.target.value as SportView } })}>
+                <option value="visual">Field or court</option>
+                <option value="score">Matchup scoreboard</option>
+                <option value="league">Around the League</option>
+                <option value="stats">Game statistics</option>
+              </select>
+            </label>
+          </fieldset>
+        })}
+      </>}
     <DelayField key={settings.broadcastDelay} delay={settings.broadcastDelay} dispatch={dispatch} disabled={disabled} />
+    {source === 'replay' && <ReplayControls replay={sports.replay} dispatch={dispatch} disabled={disabled} />}
   </div>
 }
 

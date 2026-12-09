@@ -260,3 +260,17 @@
 @media (prefers-reduced-motion: reduce) {
   .matchups { animation: none; }
 }
+
+.empty {
+  align-self: center;
+  color: var(--league-muted);
+  font-size: clamp(.75rem, 3.4cqmin, 2.3rem);
+  text-align: center;
+}
+
+.stale {
+  color: #ffcd89;
+  font-size: .75em;
+  font-weight: 790;
+  text-transform: uppercase;
+}

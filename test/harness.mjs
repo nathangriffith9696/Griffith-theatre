@@ -34,11 +34,11 @@ export async function createDataDirectory(context) {
   return directory;
 }
 
-export async function startTheatre(dataDirectory) {
+export async function startTheatre(dataDirectory, { nodeArgs = [], env = {} } = {}) {
   const port = await reservePort();
   const url = `http://127.0.0.1:${port}`;
-  const child = spawn(process.execPath, ['server.mjs', '--production'], {
-    env: { ...process.env, NODE_ENV: 'production', HOST: '127.0.0.1', PORT: String(port), DATA_DIR: dataDirectory },
+  const child = spawn(process.execPath, [...nodeArgs, 'server.mjs', '--production'], {
+    env: { ...process.env, NODE_ENV: 'production', HOST: '127.0.0.1', PORT: String(port), DATA_DIR: dataDirectory, BALLDONTLIE_API_KEY: '', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let logs = '';

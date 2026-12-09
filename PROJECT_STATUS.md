@@ -20,9 +20,26 @@ Development branch `development/theatre-mvp` started from `main` at `1161ad7`.
 - Team artwork is stored locally for playback without a network connection. The sourced logos are available from the [ESPN team-logo CDN](https://a.espncdn.com/) and the marks belong to their respective owners.
 - [Game Day screenshots](docs/game-day) show the Browns, Ohio State football, Cleveland Cavaliers, a matchup without a favorite, and a mixed-sport Custom setup.
 
+## Phase 3 Live Game Day
+
+The server polls NFL/NBA Games centrally, shares the results across clients, and stops polling outside Live Game Day. Each league is queried no sooner than 31 seconds after its prior request, within the documented five requests per minute budget for a shared key. Provider backoff can extend the interval. Each league reports its own status. A successful empty lookup is distinct from an outage or an unconfigured key. During an outage the last confirmed values remain visible and are labeled stale.
+
+The server timestamps confirmed observations on receipt and releases only eligible snapshots of the watched game to all displays, including Around the League. In-memory observations reset when the source or mode changes. The selected game remains available through its delayed final. The main TV remains under manual control.
+
+| Coverage | Current capability |
+| --- | --- |
+| Browns football | Free NFL Games provides schedule, status and score. A clock appears when the feed reports one. No structured down, distance, possession or yard line is available. Live displays show “Field position unavailable.” NFL Plays is documented on GOAT at $39.99/month, above the $10 cap. [NFL docs](https://nfl.balldontlie.io/) |
+| Cavs basketball | Free NBA Games provides score, period, clock and listed scoring splits. The margin chart starts on the first observed score. Shot coordinates are unavailable on the free Games endpoint. The NBA documentation lists Shot Charts (`GET /nba/v1/shot_charts`) and Plays (`GET /v1/plays`) on GOAT at $39.99/month. [NBA docs](https://nba.balldontlie.io/) |
+| Buckeyes football | BALLDONTLIE documents NCAA Football Games and Plays at $9.99/month on ALL-STAR, with best-effort game updates. The documented play payload has clock, scoring and text fields, with no structured field position or down and distance. Current-season availability and cadence for a Buckeyes game still need an authorized response. [NCAA football docs](https://ncaaf.balldontlie.io/) |
+| Buckeyes basketball | NCAA Men's Basketball Games and Plays are listed separately at $9.99/month on ALL-STAR. The documented play payload has clock, scoring and text fields, with no shot coordinates. Current-season availability and cadence for a Buckeyes game still need an authorized response. [NCAA basketball docs](https://ncaab.balldontlie.io/) |
+
+The two college offerings total $19.98/month. Neither was enabled. The provider terms describe personal use and storage of lawfully obtained data. The replay implementation currently uses local fixtures. [BALLDONTLIE terms](https://www.balldontlie.io/terms)
+
+The server environment here has no `BALLDONTLIE_API_KEY`. Live behavior is verified through deterministic fixtures and mocked provider responses. Production Chromium verified the Browns/Ravens replay with a full 45-second hold, a table refresh, reconnect, and a delayed final. An actual in-progress game and physical phone-to-TV broadcast alignment still need acceptance testing. Setup and the next-game checklist are in [Readme.md](Readme.md).
+
 ## Provider and hardware work
 
-- **Sports** uses simulated games and broadcast timing. A live scoreboard and play-by-play feed requires a provider with appropriate data rights.
+- **Sports** supports free live NFL and NBA Games data when a BALLDONTLIE key is configured. See the Phase 3 coverage table for the limits of each feed.
 - **Cinema** uses original sample artwork and manual sync controls. A licensed popular-movie catalog can supply real metadata and artwork.
 - **Music** uses simulated playback and queue data. Live integration needs Spotify authorization, server-side token refresh, and an authorized timed-lyrics provider with compatible reuse terms. Guest requests are stored in the theatre queue for the current session.
 - **News** uses simulated headlines, weather, radar, finance, alerts, traffic and calendar items. Live sources and private calendar configuration remain future work.
@@ -31,10 +48,10 @@ Development branch `development/theatre-mvp` started from `main` at `1161ad7`.
 
 ## Local operation
 
-Install and run as described in [Readme.md](Readme.md). The prototype uses no AI, paid integrations, or credentials. State and uploads are served to clients on the trusted local network.
+Install and run as described in [Readme.md](Readme.md). Simulation and Developer Replay run without credentials. Live Game Day uses a free server-side BALLDONTLIE key. State and uploads are served to clients on the trusted local network.
 
 ## Verification
 
 - `npm run typecheck` and `npm run build` passed with Node.js 24.
-- All 21 automated tests passed with zero skips. The suite covers the iPhone-sized Chromium remote, four target TV resolutions, Game Day branding and field positions, playback progress, reconnection, SQLite restart, and ranged media operations. A foreground 1080p Chromium court smoke check verified rendering responsiveness without measuring sustained performance on TV hardware.
+- All 34 automated tests passed with zero skips. The suite covers the iPhone-sized Chromium remote, four target TV resolutions, Game Day branding and field positions, playback progress, reconnection, SQLite restart, and ranged media operations. A foreground 1080p Chromium court smoke check verified rendering responsiveness without measuring sustained performance on TV hardware.
 - Additional Chromium smoke checks covered all eight mode transitions, display rotation, gallery management, a generated guest QR code, simulated timed lyrics, and the test countdown reaching zero.

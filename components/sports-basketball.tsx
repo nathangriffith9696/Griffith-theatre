@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from "react";
+import { useId, type CSSProperties, type SVGProps } from "react";
 import { BroadcastScorebar, type BroadcastProps } from "./sports-broadcast";
 import type { TeamBrand } from "../lib/sports-branding";
 import style from "./sports-basketball.module.css";
@@ -79,9 +79,31 @@ function Ball({ point }: { point: Point }) {
   </g>;
 }
 
+export function BasketballCourt({ game, children, ...svg }: SVGProps<SVGSVGElement> & { game: BroadcastProps["game"] }) {
+  const id = `hardwood-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const college = /NCAA|College/i.test(game.league);
+  return (
+    <svg className={style.court} viewBox="-3 -3 100 56" {...svg}>
+      <defs><Hardwood id={id} /></defs>
+      <rect x="-2.75" y="-2.75" width="99.5" height="55.5" fill={game.home.primary} stroke={game.home.accent} strokeWidth=".16" />
+      <rect x="0" y="-2.75" width="47" height="2.75" fill={game.away.primary} />
+      <rect x="47" y="50" width="47" height="2.75" fill={game.away.primary} />
+      <path d="M0 -2.4H94 M0 52.4H94" stroke={game.home.accent} strokeWidth=".17" />
+      <rect width={COURT_LENGTH} height={COURT_WIDTH} fill={`url(#${id}-wood)`} />
+      <rect width={COURT_LENGTH} height={COURT_WIDTH} fill={`url(#${id}-finish)`} />
+      <path d="M47 0V50" className={style.lines} />
+      <circle cx="47" cy="25" r="6" fill="#f2cba5" stroke={game.home.primary} strokeWidth=".2" />
+      <image href={game.home.alternateLogo ?? game.home.logo} x="42" y="20.1" width="10" height="9.8" />
+      <CourtEnd team={game.away} college={college} id={id} />
+      <CourtEnd team={game.home} college={college} id={id} right />
+      <rect width={COURT_LENGTH} height={COURT_WIDTH} className={style.courtBoundary} />
+      {children}
+    </svg>
+  );
+}
+
 export function SportsBasketball(props: BroadcastProps) {
   const { game, snapshot, elapsedMs } = props;
-  const id = `hardwood-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const college = /NCAA|College/i.test(game.league);
   const { basketballPlay: play, basketballEvent: event, playElapsedMs, shotClock } = snapshot;
   const offense = play.side === 0 ? game.away : game.home;
@@ -114,24 +136,11 @@ export function SportsBasketball(props: BroadcastProps) {
       <figure className={style.courtPanel}>
         <div className={style.session}>{game.league}</div>
         <div className={style.source}>Simulated data</div>
-        <svg className={style.court} viewBox="-3 -3 100 56"
+        <BasketballCourt game={game}
           role="img" aria-label={`${college ? "NCAA" : "NBA"} basketball play visualization. ${active ? `${offense.fullName} attack ${right ? "right" : "left"}. ` : ""}${caption}.`}
           data-testid="basketball-court" data-court-rules={college ? "ncaa" : "nba"}
           data-possession={active ? offense.code : undefined} data-shot-clock={active ? shotClock ?? undefined : undefined}
           data-shot-event={active ? event : undefined}>
-          <defs><Hardwood id={id} /></defs>
-          <rect x="-2.75" y="-2.75" width="99.5" height="55.5" fill={game.home.primary} stroke={game.home.accent} strokeWidth=".16" />
-          <rect x="0" y="-2.75" width="47" height="2.75" fill={game.away.primary} />
-          <rect x="47" y="50" width="47" height="2.75" fill={game.away.primary} />
-          <path d="M0 -2.4H94 M0 52.4H94" stroke={game.home.accent} strokeWidth=".17" />
-          <rect width={COURT_LENGTH} height={COURT_WIDTH} fill={`url(#${id}-wood)`} />
-          <rect width={COURT_LENGTH} height={COURT_WIDTH} fill={`url(#${id}-finish)`} />
-          <path d="M47 0V50" className={style.lines} />
-          <circle cx="47" cy="25" r="6" fill="#f2cba5" stroke={game.home.primary} strokeWidth=".2" />
-          <image href={game.home.alternateLogo ?? game.home.logo} x="42" y="20.1" width="10" height="9.8" />
-          <CourtEnd team={game.away} college={college} id={id} />
-          <CourtEnd team={game.home} college={college} id={id} right />
-          <rect width={COURT_LENGTH} height={COURT_WIDTH} className={style.courtBoundary} />
           {active && isShot && <>
             <circle cx={point.x} cy={point.y} r="1.045" className={style.shotDot} />
             <path d={`M${point.x} ${point.y} Q${(point.x + rim.x) / 2} ${(point.y + rim.y) / 2 - 5.6} ${rim.x} ${rim.y}`} className={style.trail} />
@@ -140,7 +149,7 @@ export function SportsBasketball(props: BroadcastProps) {
               opacity={Math.max(0, 1 - (playElapsedMs - 1120) / 1500)} />}
           </>}
           {active && <Ball point={ball} />}
-        </svg>
+        </BasketballCourt>
         <figcaption className={style.play}>
           {active && <span className={style.direction}>{right ? `${offense.code} →` : `← ${offense.code}`}</span>}
           <span>{caption}</span>

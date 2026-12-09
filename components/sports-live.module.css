@@ -1,0 +1,314 @@
+.live, .sync {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  padding: 5%;
+  gap: clamp(.4rem, 2cqh, 2rem);
+  align-content: center;
+  color: #fff;
+  background:
+    linear-gradient(146deg, transparent 32%, #0e0e11 85%),
+    radial-gradient(ellipse at 75% 7%, var(--sport-background), #17171a 76%);
+  text-align: center;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  text-align: start;
+  min-width: 0;
+  gap: .4em;
+  border-bottom: 1px solid #ffffff40;
+  padding-block-end: .35em;
+}
+
+.header h2 {
+  font-size: clamp(.83rem, 4.85cqmin, 3.6rem);
+  line-height: .94;
+  font-weight: 900;
+  text-transform: uppercase;
+  font-style: italic;
+}
+
+.feed, .ballLabel {
+  color: #fff;
+  width: fit-content;
+  justify-self: center;
+  border-bottom: .14em solid var(--sport-accent);
+  padding: .16em .5em;
+  font-size: clamp(.51rem, 2cqmin, 1.45rem);
+  line-height: 1;
+  font-weight: 840;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+
+.feed span {
+  color: #ffcd89;
+  margin-inline-start: .45em;
+}
+
+.scoreboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .78fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.2rem, .75cqmin, .65rem);
+  font-weight: 850;
+}
+
+.team, .clock {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  color: #e8e7eb;
+  font-size: clamp(.7rem, 4cqmin, 2.55rem);
+  line-height: 1;
+}
+
+.team img, .syncTeams img {
+  width: 100%;
+  max-width: 25cqi;
+  height: 17cqh;
+  object-fit: contain;
+  margin-bottom: .25em;
+}
+
+.team abbr {
+  text-decoration: none;
+}
+
+.team strong {
+  color: #fff;
+  font-size: 2.15em;
+}
+
+.clock strong {
+  margin-top: .2em;
+  color: #fff;
+}
+
+.ballLabel {
+  position: absolute;
+  top: 100%;
+  font-size: .48em;
+}
+
+.details {
+  display: grid;
+  gap: clamp(.2rem, 1.2cqh, 1rem);
+  min-width: 0;
+}
+
+.stats {
+  display: grid;
+  min-height: 0;
+  line-height: 1.14;
+  color: #f2eff3;
+  font-size: clamp(.65rem, 3cqmin, 1.9rem);
+}
+
+.stats div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: .35em;
+  align-items: center;
+  border-top: 1px solid #ffffff36;
+  padding: .22em .45em;
+}
+
+.stats dt {
+  text-align: start;
+  color: #dddbe3;
+  overflow-wrap: anywhere;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 840;
+  overflow-wrap: anywhere;
+}
+
+.leaders, .play, .unavailable {
+  color: #e3e2e9;
+  font-size: clamp(.7rem, 2.9cqmin, 2rem);
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+}
+
+.leaders h3 {
+  color: white;
+  font-weight: 800;
+}
+
+.leaders ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  list-style: none;
+  gap: .45em 1em;
+}
+
+.syncTeams {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-transform: uppercase;
+  gap: 3%;
+  font-weight: 850;
+}
+
+.sync h2 {
+  font-weight: 900;
+  font-size: clamp(1rem, 6cqmin, 4rem);
+  line-height: 1;
+}
+
+.live[data-live-layout="visual"] {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: stretch;
+  padding: 1.7%;
+  gap: clamp(.25rem, 1cqh, .9rem);
+}
+
+.live[data-live-layout="visual"] .scoreboard {
+  background: linear-gradient(#2e3033, #0b0b0d);
+  border-top: .15em solid var(--sport-accent);
+  padding: .25em 1%;
+}
+
+.live[data-live-layout="visual"] .team {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  column-gap: .35em;
+  font-size: clamp(.58rem, 3.1cqmin, 2.25rem);
+}
+
+.live[data-live-layout="visual"] .team strong {
+  font-size: 1.35em;
+}
+
+.live[data-live-layout="visual"] .team img {
+  width: 1.3em;
+  height: 1.3em;
+  margin: 0;
+}
+
+.live[data-live-layout="visual"] .ballLabel {
+  position: static;
+  padding-inline: .25em;
+}
+
+.live[data-live-layout="visual"] .clock {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  column-gap: .35em;
+  font-size: clamp(.6rem, 3.1cqmin, 2rem);
+}
+
+.live[data-live-layout="visual"] .clock strong {
+  margin: 0;
+}
+
+.field, .court {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.fieldCaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .2em .6em;
+  color: #f0efed;
+  line-height: 1.12;
+  padding: .22em 1%;
+  background: #141418;
+  font-size: clamp(.55rem, 2.45cqmin, 1.65rem);
+}
+
+.hoops {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  gap: 1%;
+}
+
+.hoopsData {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.hoopsData:empty {
+  display: none;
+}
+
+.hoops:has(.hoopsData:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hoopsData .details {
+  overflow: auto;
+}
+
+.hoopsData .stats {
+  font-size: clamp(.48rem, 1.7cqmin, 1.1rem);
+}
+
+.margin {
+  margin: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: .3em;
+  min-height: 0;
+  padding: 3%;
+  color: #fff;
+  background: #18181e;
+}
+
+.margin figcaption {
+  display: grid;
+  justify-content: center;
+  gap: .25em;
+  font-size: clamp(.5rem, 2.3cqmin, 1.3rem);
+  line-height: 1.1;
+}
+
+.margin figcaption strong { font-size: 1.25em; }
+.margin svg { height: 100%; width: 100%; min-height: 3em; }
+.margin svg line { stroke: #ffffff48; }
+.margin svg polyline { stroke: var(--sport-accent); stroke-width: 1.65; fill: none; }
+.margin svg circle { fill: var(--sport-accent); }
+
+.shot {
+  fill: #fffbd7;
+  stroke: #121318;
+  stroke-width: .23;
+}
+
+.shot[data-shot-side="home"] { fill: #ffc03c; }
+.shot path { fill: none; stroke: #201b19; stroke-width: .48; }
+.lastShot { fill: none; stroke: #fff; stroke-width: .28; animation: shotPulse 900ms ease-in-out 3; }
+
+@keyframes shotPulse {
+  50% { opacity: .25; }
+}
+
+@container (orientation: portrait) {
+  .hoops { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 1fr); }
+  .hoops:has(.hoopsData:empty) { grid-template-rows: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lastShot { animation: none; }
+}

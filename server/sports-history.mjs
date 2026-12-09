@@ -1,0 +1,78 @@
+const historyWindowMs = 30 * 60_000;
+const maxObservations = 720;
+const inactiveRetentionMs = 24 * 60 * 60_000;
+
+export function createSportsHistory() {
+  const games = new Map();
+  const leagues = {};
+  const activeByLeague = new Map();
+  let pinned = new Set();
+
+  function markLeague(league, status, checkedAt) {
+    leagues[league] = { status, ...(checkedAt === undefined ? {} : { checkedAt }) };
+  }
+
+  function setActive(league, updates) {
+    activeByLeague.set(league, new Set(updates.filter((item) => item.status === 'active').map((item) => item.game.id)));
+  }
+
+  function ingest(updates, now = Date.now()) {
+    for (const [id, entry] of games) {
+      if (!pinned.has(id) && now - entry.lastSeen > inactiveRetentionMs) games.delete(id);
+    }
+    for (const update of updates) {
+      // Treat matchup metadata as public for selection, including while its score is held.
+      const game = { ...update.game, openingScore: [0, 0] };
+      const normalized = { ...update, game };
+      const signature = JSON.stringify(normalized);
+      const entry = games.get(game.id) ?? { history: [], margin: [] };
+      entry.lastSeen = now;
+      if (signature === entry.signature) continue;
+      entry.signature = signature;
+      entry.update = normalized;
+      entry.history.push({ receivedAt: now, update: normalized });
+      if (game.sport === 'basketball' && update.status !== 'upcoming' &&
+        update.awayScore !== null && update.homeScore !== null) {
+        const value = update.homeScore - update.awayScore;
+        if (entry.margin.at(-1)?.value !== value) entry.margin.push({ at: now, value });
+      }
+
+      const cutoff = now - historyWindowMs;
+      while (entry.history.length > 1 && (entry.history[1].receivedAt <= cutoff || entry.history.length > maxObservations)) {
+        entry.history.shift();
+      }
+      games.set(game.id, entry);
+    }
+  }
+
+  function project({ watchedId, delay = 0, now = Date.now(), pinnedIds = [] } = {}) {
+    pinned = new Set([watchedId, ...pinnedIds]);
+    const choices = [];
+    const visible = Object.create(null);
+    for (const [id, entry] of games) {
+      const heldFor = id === watchedId ? delay * 1000 : 0;
+      const eligible = entry.history.filter(({ receivedAt }) => receivedAt <= now - heldFor);
+      const observation = eligible.at(-1);
+      const update = observation?.update ?? null;
+      const game = entry.update.game;
+      const listed = activeByLeague.get(game.league)?.has(id);
+      const stale = leagues[game.league]?.status === 'unavailable' ||
+        (entry.update.status === 'active' && (listed === false ||
+          (listed !== undefined && now - entry.lastSeen > 120_000)));
+      if (id === watchedId
+        ? (update?.status ?? entry.history[0].update.status) === 'active'
+        : entry.update.status === 'active' && listed !== false) choices.push(game);
+
+      const margin = entry.margin.filter(({ at }) => at <= now - heldFor);
+      visible[id] = {
+        game, update, stale,
+        receivedAt: observation?.receivedAt ?? null,
+        releasedAt: observation ? observation.receivedAt + heldFor : null,
+        margin,
+      };
+    }
+    return { leagues: { ...leagues }, choices, games: visible };
+  }
+
+  return { ingest, markLeague, setActive, project };
+}

@@ -1,6 +1,8 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { boardColors, initialState, modes, pieceColors, screens } from '../lib/theatre.ts';
 import { movieCatalog, musicTracks } from '../lib/entertainment.ts';
+import { replaySpeeds } from '../lib/live-sports.ts';
+import { createSportsRuntime } from './sports-runtime.mjs';
 import { getGame } from '../lib/sports.ts';
 import { isSportsThemeChoice, isTeamId, TEAMS } from '../lib/sports-branding.ts';
 import { mediaItem } from './media.mjs';
@@ -73,12 +75,22 @@ function updateSettings(settings, command) {
 }
 
 function updateSports(sports, command, now) {
+  const isGame = (id) => id === null || (sports.source === 'simulation'
+    ? Boolean(getGame(id))
+    : sports.feed.choices.some((game) => game.id === id));
+  if (own(command, 'watchedId')) {
+    requireValue(isGame(command.watchedId), 'Choose an available matchup for the main TV.');
+    sports.watchedId = command.watchedId;
+  }
   if (own(command, 'follow')) {
     requireValue(typeof command.follow === 'boolean', 'Choose Follow Game or Custom.');
+    if (sports.source !== 'simulation' && sports.follow && !command.follow && !own(command, 'watchedId')) {
+      sports.watchedId = sports.gameId ?? sports.watchedId;
+    }
     sports.follow = command.follow;
   }
   if (own(command, 'gameId')) {
-    requireValue(command.gameId === null || getGame(command.gameId), 'Choose an available matchup.');
+    requireValue(isGame(command.gameId), 'Choose an available matchup.');
     if (sports.gameId !== command.gameId) sports.startedAt = now;
     sports.gameId = command.gameId;
   }
@@ -89,7 +101,7 @@ function updateSports(sports, command, now) {
     const current = sports.assignments[screen];
     const gameId = own(assignment, 'gameId') ? assignment.gameId : current.gameId;
     const view = own(assignment, 'view') ? assignment.view : current.view;
-    requireValue(views.includes(view) && (gameId === null || getGame(gameId)), 'Choose a view and an available matchup.');
+    requireValue(views.includes(view) && (!own(assignment, 'gameId') || isGame(gameId)), 'Choose a view and an available matchup.');
     if (!Object.values(sports.assignments).some((current) => current.gameId) && gameId && !sports.gameId) sports.startedAt = now;
     sports.assignments[screen] = { gameId, view };
   }
@@ -184,7 +196,7 @@ function updateAlbum(ambient, command) {
   }
 }
 
-export function createController(store, onState, timeZone = 'America/New_York') {
+export function createController(store, onState, timeZone = 'America/New_York', { liveProvider } = {}) {
   // Validate the configured time zone before opening a listener.
   new Intl.DateTimeFormat('en-US', { timeZone });
   let state = initialState();
@@ -205,6 +217,19 @@ export function createController(store, onState, timeZone = 'America/New_York') 
   if (ambient) state.ambient = { ...state.ambient, ...ambient };
   let musicTimer;
   const lastRequests = new Map();
+
+  const runtime = createSportsRuntime(liveProvider, refreshSports);
+  let lastFeed = '';
+
+  function refreshSports(now) {
+    if (state.mode !== 'sports' || state.sports.source === 'simulation') return;
+    const feed = runtime.project(state.sports, state.settings.broadcastDelay, now);
+    const replay = runtime.replaySettings();
+    const signature = JSON.stringify(feed);
+    if (signature !== lastFeed || replay.playing !== state.sports.replay.playing) {
+      commit({ ...state, sports: { ...state.sports, feed, replay } }, now);
+    }
+  }
 
   function snapshot() {
     return { state, serverNow: Date.now() };
@@ -232,7 +257,14 @@ export function createController(store, onState, timeZone = 'America/New_York') 
     musicTimer.unref();
   }
 
-  function commit(next) {
+  function commit(next, now = Date.now()) {
+    const source = next.mode === 'sports' ? next.sports.source : undefined;
+    runtime.setSource(source, now);
+    if (source === 'live' || source === 'replay') {
+      next.sports.feed = runtime.project(next.sports, next.settings.broadcastDelay, now);
+      next.sports.replay = runtime.replaySettings();
+      lastFeed = JSON.stringify(next.sports.feed);
+    }
     next.revision = state.revision + 1;
     state = next;
     onState(snapshot());
@@ -266,7 +298,10 @@ export function createController(store, onState, timeZone = 'America/New_York') 
           if (next.mode === command.mode) return { ok: true };
           if (next.mode === 'music') pauseMusic(next.music, now);
           next.mode = command.mode;
-          if (next.mode === 'sports') next.sports = initialState(now).sports;
+          if (next.mode === 'sports') {
+            next.sports = initialState(now).sports;
+            if (liveProvider) next.sports.source = 'live';
+          }
           if (next.mode === 'events' && (!next.events.targetAt || next.events.targetAt <= now)) {
             next.events = { targetAt: nextNewYear(now, timeZone), test: false };
           }
@@ -275,10 +310,27 @@ export function createController(store, onState, timeZone = 'America/New_York') 
           updateSettings(next.settings, command);
           store.set('settings', next.settings);
           break;
-        case 'sports':
+        case 'sports': {
           requireValue(next.mode === 'sports', 'Activate Game Day first.');
+          if (own(command, 'source')) {
+            requireValue(['simulation', 'live', 'replay'].includes(command.source), 'Choose a Game Day source.');
+            if (next.sports.source !== command.source) {
+              requireValue(Object.keys(command).every((key) => key === 'type' || key === 'source'), 'Choose the source before assigning games.');
+              next.sports = initialState(now).sports;
+              next.sports.source = command.source;
+              break;
+            }
+          }
+          if (own(command, 'replay')) {
+            const replay = command.replay;
+            requireValue(next.sports.source === 'replay' && isObject(replay) &&
+              ['play', 'pause', 'next', 'speed'].includes(replay.action) &&
+              (replay.action !== 'speed' || replaySpeeds.includes(replay.speed)), 'Choose a supported replay action.');
+          }
           updateSports(next.sports, command, now);
+          if (command.replay) runtime.replay(command.replay.action, command.replay.speed, now);
           break;
+        }
         case 'cinema':
           updateCinema(next.cinema, command, now);
           break;
@@ -317,7 +369,7 @@ export function createController(store, onState, timeZone = 'America/New_York') 
         default:
           throw new InvalidCommand('Unknown theatre command.');
       }
-      commit(next);
+      commit(next, now);
       return { ok: true };
     } catch (error) {
       if (error instanceof InvalidCommand) return { ok: false, error: error.message };
@@ -328,5 +380,5 @@ export function createController(store, onState, timeZone = 'America/New_York') 
 
   state.ambient.items = store.listMedia().map(mediaItem);
   state.ambient.albums = [...new Set([...state.ambient.albums, ...state.ambient.items.map((item) => item.album)])];
-  return { snapshot, handle, refreshMedia, close: () => clearTimeout(musicTimer) };
+  return { snapshot, handle, refreshMedia, close: () => { clearTimeout(musicTimer); runtime.close(); } };
 }
