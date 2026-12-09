@@ -69,3 +69,9 @@ The custom Node server accepts commands, validates updates, and sends authoritat
 **Developer Replay** uses labeled local fixtures. Use play, pause, next play and the speed selector to exercise field position, shot charts, and delayed results without a key. Replay speed changes when observations arrive. Spoiler delay still uses real elapsed time from receipt.
 
 The Live NBA displays show the score and period without a running clock. The free Games feed supplies scoring splits and an observed scoring-margin chart. Individual player stats and shot locations can be explored with the **Celtics at Cavaliers** Developer Replay fixture. Use **Shot chart filter** on the remote to show both teams, one team, or a player when their details are available.
+
+## Professional team artwork
+
+The BALLDONTLIE team catalogs identify all 30 current NBA and 32 NFL franchises by league and stable provider ID. The theatre uses existing bundled artwork where it is present and team abbreviations for remaining slots. It supports licensed local PNG overrides, with each file named by the theatre team ID, such as `nba-cle.png`, `nba-lal.png`, or `nfl-cle.png`. Keep those images in a private directory and set `THEATRE_TEAM_LOGO_DIR` to its absolute path before starting the host. Retain any attribution required by the asset license.
+
+No new league logos are bundled. The league and ESPN terms do not establish permission to republish their team artwork in this public repository. Existing college branding, including Ohio State, is served from the same bundled paths. [NBA terms](https://www.nba.com/termsofuse) · [NFL terms](https://www.nfl.com/legal/terms/) · [Disney and ESPN terms](https://disneytermsofuse.com/english/)

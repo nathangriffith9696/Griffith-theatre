@@ -49,7 +49,7 @@ export function SportsDisplay({ state, screen, now }: { state: TheatreState; scr
     return <section className={styles.broadcast} style={appearance} data-view={view} data-source={source} data-game-id={game.id}
       data-theme={theme.team?.id ?? 'neutral'} data-theme-team={theme.team?.id ?? 'neutral'} data-theme-source={theme.source}
       data-game-status={available.update?.status} data-update-state={available.stale ? 'stale' : available.update ? 'ready' : 'syncing'}>
-      <SportsLiveView key={game.id} released={available} view={view} source={source} now={now} shotFilter={screen === 'table' ? state.sports.shotFilter : 'all'} />
+      <SportsLiveView key={game.id} released={available} view={view} source={source} now={now} table={screen === 'table'} shotFilter={screen === 'table' ? state.sports.shotFilter : 'all'} />
     </section>
   }
 

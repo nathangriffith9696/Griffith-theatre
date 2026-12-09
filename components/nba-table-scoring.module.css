@@ -1,0 +1,28 @@
+.layout { display:grid; grid-template-rows:minmax(0,1fr) auto; height:100%; min-height:0; background:#181519; }
+.hardwood { min-height:0; min-width:0; margin:0; display:grid; place-items:center; }
+.hardwood svg { width:100%; height:100%; min-height:0; }
+.courtScores { fill:#fff; font-family:inherit; font-weight:800; }
+.quarterLabel { font-size:3.4px; fill:#fff; stroke:#261a1a; stroke-width:1; paint-order:stroke; }
+.tile { fill:#17131bea; stroke-width:.32; }
+.code { font-size:2.6px; letter-spacing:.18px; }
+.points { font-size:7.1px; }
+.sideline { display:flex; align-items:stretch; gap:2cqi; padding:1cqh 2cqi; border-top:2px solid var(--sport-accent); color:white; background:linear-gradient(105deg,var(--sport-background),#131116 68%); font-size:clamp(.52rem,3.3cqh,2.25rem); line-height:1.1; font-variant-numeric:tabular-nums; }
+.gameScore,.splits,.graph { min-width:0; align-self:center; }
+.gameScore { display:grid; gap:.16em; flex:none; }
+.gameLabel { display:flex; gap:.55em; align-items:baseline; color:var(--sport-accent); white-space:nowrap; }
+.gameLabel span,.missing { font-size:.7em; color:#ddd4df; }
+.team { display:grid; grid-template-columns:1.35em minmax(2.3ch,.85fr) 1.7em; align-items:center; gap:.45em; font-weight:800; }
+.team img { width:100%; height:1.05em; object-fit:contain; }
+.team strong { font-size:1.13em; text-align:right; }
+.splits { flex:1; overflow-x:auto; }
+.splits table { border-collapse:collapse; width:100%; font-size:.92em; }
+.splits th,.splits td { padding:.11em .23em; text-align:center; white-space:nowrap; }
+.splits th:first-child { text-align:left; }
+.splits thead th { color:#ddd4df; }
+.splits [data-current=true] { color:var(--sport-accent); background:#ffffff15; }
+.graph { margin:0; flex:0 0 16%; border-left:1px solid #ffffff34; padding-left:1cqi; font-size:.73em; }
+.graph svg { height:2.5em; width:100%; display:block; }
+.graph line { stroke:#ffffff55; }
+.graph polyline { fill:none; stroke:var(--sport-accent); stroke-width:2; }
+@container (max-width: 900px) { .graph { display:none; } }
+@container (max-width: 400px) { .sideline { gap:1.2cqi; font-size:clamp(.43rem,4.2cqh,.8rem); } .gameLabel { gap:.26em; } }

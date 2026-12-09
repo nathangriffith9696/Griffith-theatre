@@ -44,6 +44,7 @@ export type ReleasedGame = {
   stale: boolean
   receivedAt: number | null
   releasedAt: number | null
+  marginStartPeriod?: string | null
   margin: { at: number; value: number }[]
 }
 export type SportsFeed = {

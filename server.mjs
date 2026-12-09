@@ -5,6 +5,7 @@ import { Server } from 'socket.io';
 import { createController } from './server/controller.mjs';
 import { createMediaHandler, requestHasLocalOrigin } from './server/media.mjs';
 import { createSportsCredentials } from './server/sports-credentials.mjs';
+import { createTeamLogoHandler } from './server/team-logos.mjs';
 import { openStore } from './server/store.mjs';
 
 const dev = !process.argv.includes('--production');
@@ -18,9 +19,10 @@ const app = next({ dev, hostname, port });
 await app.prepare();
 const handleNext = app.getRequestHandler();
 const store = openStore(dataDirectory);
+const handleTeamLogo = createTeamLogoHandler(process.env.THEATRE_TEAM_LOGO_DIR);
 const server = createServer(async (request, response) => {
   try {
-    if (await credentials.handle(request, response) || await handleMedia(request, response)) return;
+    if (await credentials.handle(request, response) || await handleTeamLogo(request, response) || await handleMedia(request, response)) return;
     await handleNext(request, response);
   } catch (error) {
     console.error('HTTP request failed', error.code ?? error.name);

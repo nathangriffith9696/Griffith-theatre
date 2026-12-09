@@ -68,7 +68,7 @@ for (const scenario of ['empty', 'partial']) {
       const table = await open(browser, theatre.url, 'table', { viewport: { width: 1280, height: 720 } });
       await picker.selectOption('bdl-nba-220');
       await visible(table.getByText('Halftime', { exact: true }).first());
-      await visible(table.getByText('Shot coordinates unavailable', { exact: true }));
+      await visible(table.locator('[data-nba-table-scoring]'));
       await expectScore(table.locator(gameSelector('bdl-nba-220')), 51);
       assert.equal(await table.locator('[data-shot-id]').count(), 0);
       await picker.selectOption('bdl-nba-221');

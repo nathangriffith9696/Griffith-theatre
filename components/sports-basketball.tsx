@@ -1,5 +1,5 @@
 import { useId, type CSSProperties, type SVGProps } from "react";
-import { BroadcastScorebar, type BroadcastProps } from "./sports-broadcast";
+import { TeamLogoOnSurface, BroadcastScorebar, type BroadcastProps } from "./sports-broadcast";
 import type { TeamBrand } from "../lib/sports-branding";
 import style from "./sports-basketball.module.css";
 
@@ -93,7 +93,7 @@ export function BasketballCourt({ game, children, ...svg }: SVGProps<SVGSVGEleme
       <rect width={COURT_LENGTH} height={COURT_WIDTH} fill={`url(#${id}-finish)`} />
       <path d="M47 0V50" className={style.lines} />
       <circle cx="47" cy="25" r="6" fill="#f2cba5" stroke={game.home.primary} strokeWidth=".2" />
-      <image href={game.home.alternateLogo ?? game.home.logo} x="42" y="20.1" width="10" height="9.8" />
+      <TeamLogoOnSurface team={game.home} x="42" y="20.1" width="10" height="9.8" />
       <CourtEnd team={game.away} college={college} id={id} />
       <CourtEnd team={game.home} college={college} id={id} right />
       <rect width={COURT_LENGTH} height={COURT_WIDTH} className={style.courtBoundary} />

@@ -16,6 +16,7 @@ export type TeamBrand = {
   text: string
   logo: string
   alternateLogo?: string
+  bundledLogo?: string
   color: string
 }
 
@@ -54,6 +55,26 @@ const nfl: readonly TeamRow[] = [
   ['den', 'Denver', 'Broncos', 'DEN', '#fb4f14', '#002244', '#ff8e63'],
   ['phi', 'Philadelphia', 'Eagles', 'PHI', '#004c54', '#a5acaf', '#68ccc7'],
   ['dal', 'Dallas', 'Cowboys', 'DAL', '#003594', '#869397', '#a5c5f8'],
+  ['ne', 'New England', 'Patriots', 'NE', '#002244', '#C60C30', '#6B7F93', ''],
+  ['nyj', 'New York', 'Jets', 'NYJ', '#125740', '#FFFFFF', '#769E90', ''],
+  ['hou', 'Houston', 'Texans', 'HOU', '#03202F', '#A71930', '#6D7E86', ''],
+  ['ten', 'Tennessee', 'Titans', 'TEN', '#0C2340', '#4B92DB', '#727F90', ''],
+  ['ind', 'Indianapolis', 'Colts', 'IND', '#002C5F', '#A2AAAD', '#6B85A2', ''],
+  ['jax', 'Jacksonville', 'Jaguars', 'JAX', '#006778', '#D7A22A', '#6BA7B1', ''],
+  ['lv', 'Las Vegas', 'Raiders', 'LV', '#151515', '#A5ACAF', '#777777', ''],
+  ['lac', 'Los Angeles', 'Chargers', 'LAC', '#0080C6', '#FFC20E', '#6BB5DE', ''],
+  ['nyg', 'New York', 'Giants', 'NYG', '#0B2265', '#A71930', '#717FA6', ''],
+  ['wsh', 'Washington', 'Commanders', 'WSH', '#5A1414', '#FFB612', '#9F7777', ''],
+  ['min', 'Minnesota', 'Vikings', 'MIN', '#4F2683', '#FFC62F', '#9981B7', ''],
+  ['chi', 'Chicago', 'Bears', 'CHI', '#0B162A', '#C83803', '#717883', ''],
+  ['no', 'New Orleans', 'Saints', 'NO', '#101820', '#D3BC8D', '#74797E', ''],
+  ['atl', 'Atlanta', 'Falcons', 'ATL', '#A71930', '#000000', '#CC7A87', ''],
+  ['tb', 'Tampa Bay', 'Buccaneers', 'TB', '#D50A0A', '#FF7900', '#E77171', ''],
+  ['car', 'Carolina', 'Panthers', 'CAR', '#0085CA', '#BFC0BF', '#6BB8E0', ''],
+  ['sf', 'San Francisco', '49ers', 'SF', '#AA0000', '#B3995D', '#CE6B6B', ''],
+  ['sea', 'Seattle', 'Seahawks', 'SEA', '#002244', '#69BE28', '#6B7F93', ''],
+  ['lar', 'Los Angeles', 'Rams', 'LAR', '#003594', '#FFA300', '#6B8AC1', ''],
+  ['ari', 'Arizona', 'Cardinals', 'ARI', '#97233F', '#FFB612', '#C37F90', ''],
 ]
 
 const collegeFootball: readonly TeamRow[] = [
@@ -84,6 +105,24 @@ const nba: readonly TeamRow[] = [
   ['dal', 'Dallas', 'Mavericks', 'DAL', '#00538c', '#002b5e', '#79baff'],
   ['mia', 'Miami', 'Heat', 'MIA', '#98002e', '#f9a01b', '#ff8b9d'],
   ['phi', 'Philadelphia', '76ers', 'PHI', '#006bb6', '#ed174c', '#72bcff'],
+  ['atl', 'Atlanta', 'Hawks', 'ATL', '#E03A3E', '#FDC926', '#ED8D8F', ''],
+  ['bkn', 'Brooklyn', 'Nets', 'BKN', '#171717', '#FFFFFF', '#787878', ''],
+  ['cha', 'Charlotte', 'Hornets', 'CHA', '#1D1160', '#00788C', '#7C75A3', ''],
+  ['det', 'Detroit', 'Pistons', 'DET', '#C8102E', '#1D42BA', '#DF7486', ''],
+  ['hou', 'Houston', 'Rockets', 'HOU', '#CE1141', '#151515', '#E37591', ''],
+  ['ind', 'Indiana', 'Pacers', 'IND', '#002D62', '#FDBB30', '#6B85A4', ''],
+  ['lac', 'Los Angeles', 'Clippers', 'LAC', '#1D428A', '#C8102E', '#7C91BB', ''],
+  ['mem', 'Memphis', 'Grizzlies', 'MEM', '#5D76A9', '#12173F', '#A1B0CD', ''],
+  ['min', 'Minnesota', 'Timberwolves', 'MIN', '#0C2340', '#78BE20', '#727F90', ''],
+  ['nop', 'New Orleans', 'Pelicans', 'NOP', '#0C2340', '#C8102E', '#727F90', ''],
+  ['okc', 'Oklahoma City', 'Thunder', 'OKC', '#007AC1', '#EF3B24', '#6BB2DB', ''],
+  ['orl', 'Orlando', 'Magic', 'ORL', '#0077C0', '#C4CED4', '#6BB0DA', ''],
+  ['por', 'Portland', 'Trail Blazers', 'POR', '#E03A3E', '#151515', '#ED8D8F', ''],
+  ['sac', 'Sacramento', 'Kings', 'SAC', '#5A2D81', '#63727A', '#9F85B6', ''],
+  ['sas', 'San Antonio', 'Spurs', 'SAS', '#101820', '#C4CED4', '#74797E', ''],
+  ['tor', 'Toronto', 'Raptors', 'TOR', '#CE1141', '#A1A1A4', '#E37591', ''],
+  ['uta', 'Utah', 'Jazz', 'UTA', '#4F2683', '#6CACE4', '#9981B7', ''],
+  ['was', 'Washington', 'Wizards', 'WAS', '#002B5C', '#E31837', '#6B84A0', ''],
 ]
 
 const collegeBasketball: readonly TeamRow[] = [
@@ -129,14 +168,17 @@ function darken(color: string) {
 function buildTeams(league: League, prefix: string, rows: readonly TeamRow[]): TeamBrand[] {
   return rows.map(([slug, city, name, code, primary, secondary, accent, artwork = slug]) => {
     const id = prefix + '-' + slug
-    const artworkId = prefix.startsWith('ncaa') ? 'ncaa-' + artwork : prefix + '-' + artwork
+    const pro = league === 'NBA' || league === 'NFL'
+    const artworkId = pro ? prefix + '-' + artwork : 'ncaa-' + artwork
+    const bundled = artwork ? artworkRoot + artworkId + '.png' : undefined
     return {
       id, league, city, name, code, primary, secondary, accent,
       fullName: city + ' ' + name,
       text: textOn(primary),
       color: accent,
-      logo: artworkRoot + artworkId + '.png',
-      alternateLogo: alternateArtwork.has(artworkId) ? artworkRoot + artworkId + '-dark.png' : undefined,
+      logo: pro ? '/api/team-logo/' + id + '.png' : bundled!,
+      bundledLogo: pro ? bundled : undefined,
+      alternateLogo: !pro && alternateArtwork.has(artworkId) ? artworkRoot + artworkId + '-dark.png' : undefined,
     }
   })
 }
@@ -149,6 +191,38 @@ export const TEAMS: readonly TeamBrand[] = [
 ]
 
 const byId = new Map(TEAMS.map(brand => [brand.id, brand]))
+// BALLDONTLIE /teams identifiers in provider order. NBA historical teams are excluded.
+const nbaIds = 'atl bos bkn cha chi cle dal den det gsw hou ind lac lal mem mia mil min nop nyk okc orl phi phx por sac sas tor uta was'.split(' ')
+const nflIds = 'ne - buf nyj mia bal pit cle cin hou ten ind jax kc den lv lac phi dal nyg wsh gb min chi det no atl tb car sf sea lar ari'.split(' ')
+const providerCodeAliases: Record<'NBA' | 'NFL', Record<string, string>> = {
+  NBA: { BRK: 'bkn', GS: 'gsw', NY: 'nyk', NO: 'nop', SA: 'sas', UT: 'uta', PHO: 'phx' },
+  NFL: { JAC: 'jax', KAN: 'kc', GNB: 'gb', NWE: 'ne', NOR: 'no', SFO: 'sf', TAM: 'tb', WAS: 'wsh' },
+}
+
+export function providerTeam(league: 'NBA' | 'NFL', providerId: unknown, abbreviation: string): TeamBrand | undefined {
+  const prefix = league.toLowerCase()
+  const catalog = league === 'NBA' ? nbaIds : nflIds
+  if (typeof providerId === 'number' && Number.isSafeInteger(providerId)) {
+    const known = byId.get(prefix + '-' + catalog[providerId - 1])
+    return known
+  }
+  const code = abbreviation.toUpperCase()
+  return byId.get(prefix + '-' + (providerCodeAliases[league][code] ?? code.toLowerCase()))
+}
+
+export function abbreviationArtwork({ code, primary, text }: Pick<TeamBrand, 'code' | 'primary' | 'text'>) {
+  const safeCode = code.replace(/[^a-z0-9]/gi, '').slice(0, 6)
+  const color = (value: string, fallback: string) => /^#[a-f0-9]{6}$/i.test(value) ? value : fallback
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">' +
+    '<rect x="3" y="3" width="90" height="90" rx="18" fill="' + color(primary, '#26375b') + '"/>' +
+    '<text x="48" y="56" text-anchor="middle" dominant-baseline="middle" fill="' + color(text, '#ffffff') +
+    '" font-family="sans-serif" font-size="' + (safeCode.length > 3 ? 20 : 27) + '" font-weight="bold">' + safeCode + '</text></svg>'
+}
+
+export function abbreviationLogo(team: Pick<TeamBrand, 'code' | 'primary' | 'text'>) {
+  return 'data:image/svg+xml,' + encodeURIComponent(abbreviationArtwork(team))
+}
+
 export const defaultFavoriteTeams = ['nfl-cle', 'ncaaf-osu', 'ncaam-osu', 'nba-cle'] as const
 
 export function isTeamId(value: unknown): value is string {

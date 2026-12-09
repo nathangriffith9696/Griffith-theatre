@@ -32,13 +32,13 @@ const nfl = [{
   status: '3rd Qtr',
   period: 3,
   time: '5:35',
-  visitor_team: { id: 7, abbreviation: 'CIN', name: 'Bengals', full_name: 'Cincinnati Bengals', location: 'Cincinnati' },
+  visitor_team: { id: 9, abbreviation: 'CIN', name: 'Bengals', full_name: 'Cincinnati Bengals', location: 'Cincinnati' },
   home_team: { id: 8, abbreviation: 'CLE', name: 'Browns', full_name: 'Cleveland Browns', location: 'Cleveland' },
   visitor_team_score: 14,
   home_team_score: 10,
 }];
 
-if (!['empty', 'partial', 'mixed'].includes(scenario)) throw new Error('Select a test feed scenario.');
+if (!['empty', 'partial', 'mixed', 'quarter'].includes(scenario)) throw new Error('Select a test feed scenario.');
 
 globalThis.fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
@@ -52,7 +52,11 @@ globalThis.fetch = (input, init) => {
     return Promise.resolve(Response.json({ error: 'unexpected endpoint in Games fixture' }, { status: 404 }));
   }
   const data = url.pathname === '/v1/games'
-    ? scenario === 'empty' ? [] : nba
+    ? scenario === 'empty' ? [] : scenario === 'quarter' ? [{
+      ...nba[0], status: '3rd Qtr', period: 3, time: 'Q3 6:11',
+      visitor_team_score: 75, home_team_score: 82,
+      visitor_q1: 25, home_q1: 33, visitor_q2: 30, home_q2: 35, visitor_q3: 20, home_q3: 14,
+    }] : nba
     : scenario === 'mixed' ? nfl : [];
   return Promise.resolve(Response.json({ data, meta: { next_cursor: null } }));
 };

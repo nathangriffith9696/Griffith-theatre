@@ -64,11 +64,35 @@ test('Live NBA hides the period clock on all views while Live NFL still displays
     assert.equal(await page.getByText(/^0?2:30$/).count(), 0);
     assert.equal(await page.locator(clock).count(), 0);
   }
-  await visible(table.getByText('Shot coordinates unavailable', { exact: true }));
+  await visible(table.locator('[data-nba-table-scoring]'));
   assert.equal(await table.locator('[data-shot-id]').count(), 0);
   await picker.selectOption(nfl);
   for (const page of [left, right, table, preview]) {
     await visible(page.getByText('5:35', { exact: true }).first());
+  }
+});
+
+test('mid-Q3 table separates the quarter winner from the overall leader', { timeout: 25_000 }, async (context) => {
+  const executablePath = await findChromium();
+  if (!executablePath) return context.skip('A Chromium installation is needed for the NBA integration tests.');
+  const { theatre, browser } = await startBrowser(context, executablePath, 'quarter');
+  const [phone, table] = await Promise.all([
+    open(browser, theatre.url, 'remote', phoneSettings),
+    open(browser, theatre.url, 'table', tableSettings),
+  ]);
+  await phone.getByRole('button', { name: 'Game Day', exact: true }).click();
+  await phone.getByRole('combobox', { name: /^Matchup/ }).selectOption('bdl-nba-220');
+  await visible(table.getByText('3rd quarter scoring', { exact: true }));
+  assert.deepEqual(await table.locator('[data-quarter-score] text').allTextContents(), ['BOS', '20', 'CLE', '14']);
+  assert.deepEqual(await table.locator('[data-score-side]').allTextContents(), ['75', '82']);
+  assert.equal(await table.locator(clock).count(), 0);
+  assert.ok(await table.getByRole('table', { name: 'Quarter by quarter scoring' }).isVisible());
+  assert.ok(await table.getByRole('figure', { name: 'Lead trend from completed quarters and observed scores' }).isVisible());
+
+  const destination = process.env.GRIFFITH_NBA_TABLE_SCREENSHOT;
+  if (destination) {
+    await mkdir(destination, { recursive: true });
+    await table.screenshot({ path: join(destination, 'nba-coffee-table-q3.jpg'), type: 'jpeg', quality: 92 });
   }
 });
 

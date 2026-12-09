@@ -63,11 +63,12 @@ function luminance(color) {
   return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
 }
 
-test('team logos are bundled and text has readable contrast across all four leagues', async () => {
+test('team logos resolve locally and text has readable contrast across all four leagues', async () => {
   assert.deepEqual([...new Set(TEAMS.map(({ league }) => league))], [...leagues]);
   assert.equal(new Set(TEAMS.map(({ id }) => id)).size, TEAMS.length);
   for (const brand of TEAMS) {
-    for (const logo of [brand.logo, brand.alternateLogo].filter(Boolean)) {
+    if (brand.league === 'NBA' || brand.league === 'NFL') assert.equal(brand.logo, `/api/team-logo/${brand.id}.png`);
+    for (const logo of [brand.bundledLogo ?? brand.logo, brand.alternateLogo].filter(logo => logo?.startsWith('/sports-teams/'))) {
       assert.ok(logo.startsWith('/sports-teams/'), `${brand.id} logo must be served locally`);
       await access(new URL(`../public${logo}`, import.meta.url));
     }

@@ -1,6 +1,6 @@
 import type { Game } from '../lib/sports'
 import type { simulateGame } from '../lib/sports'
-import type { TeamBrand } from '../lib/sports-branding'
+import { abbreviationLogo, type TeamBrand } from '../lib/sports-branding'
 import type { resolveTheme } from '../lib/sports-branding'
 import type { Screen, Presentation } from '../lib/theatre'
 import styles from './sports.module.css'
@@ -15,7 +15,17 @@ export type BroadcastProps = {
 }
 
 export function TeamLogo({ team, className, alternate }: { team: TeamBrand; className?: string; alternate?: boolean }) {
-  return <img className={className} src={alternate ? team.alternateLogo ?? team.logo : team.logo} alt="" aria-hidden="true" draggable={false} />
+  return <img className={className} src={alternate ? team.alternateLogo ?? team.logo : team.logo} alt="" aria-hidden="true" draggable={false} onError={event => {
+    const fallback = abbreviationLogo(team)
+    if (event.currentTarget.src !== fallback) event.currentTarget.src = fallback
+  }} />
+}
+
+export function TeamLogoOnSurface({ team, ...placement }: React.SVGProps<SVGImageElement> & { team: TeamBrand }) {
+  return <image {...placement} href={team.alternateLogo ?? team.logo} onError={event => {
+    const fallback = abbreviationLogo(team)
+    if (event.currentTarget.getAttribute('href') !== fallback) event.currentTarget.setAttribute('href', fallback)
+  }} />
 }
 
 export function footballDown(snapshot: BroadcastProps['snapshot']) {

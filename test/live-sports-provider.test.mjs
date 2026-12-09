@@ -5,7 +5,7 @@ import { createLiveSportsProvider, normalizeBallDontLieGame } from '../server/li
 const game = {
   id: 9182,
   visitor_team: { id: 8, abbreviation: 'CLE', full_name: 'Cleveland Browns' },
-  home_team: { id: 28, abbreviation: 'SEA', location: 'Seattle', name: 'Seahawks', full_name: 'Seattle Seahawks' },
+  home_team: { id: 31, abbreviation: 'SEA', location: 'Seattle', name: 'Seahawks', full_name: 'Seattle Seahawks' },
   visitor_team_score: 21,
   home_team_score: 17,
 };
@@ -20,9 +20,9 @@ test('normalizes the documented NFL Games response without inventing field data 
   });
   assert.equal(update.game.id, 'bdl-nfl-9182');
   assert.equal(update.game.away.id, 'nfl-cle');
-  assert.match(update.game.away.logo, /^\/sports-teams\//);
+  assert.match(update.game.away.logo, /^\/api\/team-logo\//);
   assert.equal(update.game.home.fullName, 'Seattle Seahawks');
-  assert.match(update.game.home.logo, /^data:image\/svg\+xml,/);
+  assert.match(update.game.home.logo, /^\/api\/team-logo\//);
   assert.deepEqual(update.game.openingScore, [0, 0]);
   assert.equal(update.status, 'active');
   assert.equal(update.period, 'Q3');

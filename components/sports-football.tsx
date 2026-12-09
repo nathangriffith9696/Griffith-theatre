@@ -1,5 +1,5 @@
 import { memo, useId, type CSSProperties, type SVGProps } from "react";
-import { BroadcastScorebar, type BroadcastProps } from "./sports-broadcast";
+import { TeamLogoOnSurface, BroadcastScorebar, type BroadcastProps } from "./sports-broadcast";
 import styles from "./sports-football.module.css";
 
 const fieldWidth = 1200;
@@ -189,7 +189,7 @@ export function FootballField({ game, children, ...svg }: SVGProps<SVGSVGElement
       <EndZone team={game.home} />
       <rect width={fieldWidth} height={fieldHeight} fill={`url(#${id}-turf)`} />
       <rect width={fieldWidth} height={fieldHeight} fill={`url(#${id}-light)`} />
-      <image href={game.home.alternateLogo ?? game.home.logo} x={midfield - 77} y={center - 77} width="154" height="154" opacity=".79" />
+      <TeamLogoOnSurface team={game.home} x={midfield - 77} y={center - 77} width="154" height="154" opacity=".79" />
       <YardMarks college={college} />
       <rect width={fieldWidth} height={fieldHeight} fill="none" stroke="#f2f0d9" strokeWidth="3" />
       {children}

@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSPropertie
 import type { ConfirmedShot, NbaBox, NbaTeamBox, ReleasedGame, ShotFilter, SportsGameUpdate, SportsSource } from "../lib/live-sports"
 import type { SportView } from "../lib/theatre"
 import { TeamLogo } from "./sports-broadcast"
+import { NbaTableScoring } from "./nba-table-scoring"
 import { BasketballCourt } from "./sports-basketball"
 import { FootballAction, FootballField } from "./sports-football"
 import styles from "./sports-live.module.css"
@@ -289,8 +290,8 @@ function LiveBasketball({ update, released, now, filter }: {
   )
 }
 
-export function SportsLiveView({ released, view, source, now, shotFilter = "all" }: {
-  released: ReleasedGame; view: SportView; source: SportsSource; now: number; shotFilter?: ShotFilter
+export function SportsLiveView({ released, view, source, now, shotFilter = "all", table = false }: {
+  released: ReleasedGame; view: SportView; source: SportsSource; now: number; shotFilter?: ShotFilter; table?: boolean
 }) {
   const { game, update, stale } = released
   if (!update) return (
@@ -303,6 +304,10 @@ export function SportsLiveView({ released, view, source, now, shotFilter = "all"
     </section>
   )
 
+  if (table && view === "visual" && source === "live" && game.league === "NBA" &&
+      update.status === "active" && !update.shots?.length) {
+    return <NbaTableScoring update={update} released={released} />
+  }
   const final = update.status === "final"
   const wide = view === "visual" && !final
   const nbaStats = game.league === "NBA" && view === "stats"

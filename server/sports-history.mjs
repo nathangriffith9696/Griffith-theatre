@@ -34,6 +34,7 @@ export function createSportsHistory() {
       if (game.sport === 'basketball' && update.status !== 'upcoming' &&
         update.awayScore !== null && update.homeScore !== null) {
         const value = update.homeScore - update.awayScore;
+        if (!entry.margin.length) entry.marginStartPeriod = update.period;
         if (entry.margin.at(-1)?.value !== value) entry.margin.push({ at: now, value });
       }
 
@@ -69,6 +70,7 @@ export function createSportsHistory() {
         receivedAt: observation?.receivedAt ?? null,
         releasedAt: observation ? observation.receivedAt + heldFor : null,
         margin,
+        ...(margin.length ? { marginStartPeriod: entry.marginStartPeriod } : {}),
       };
     }
     return { leagues: { ...leagues }, choices, games: visible };

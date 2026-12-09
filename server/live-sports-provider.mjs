@@ -1,4 +1,4 @@
-import { isTeamId, team } from '../lib/sports-branding.ts';
+import { abbreviationLogo, providerTeam } from '../lib/sports-branding.ts';
 
 const apiRoot = 'https://api.balldontlie.io';
 const leagues = {
@@ -31,21 +31,14 @@ function text(value, maximum) {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, maximum) : '';
 }
 
-function fallbackLogo(code, background) {
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">' +
-    '<rect x="3" y="3" width="90" height="90" rx="24" fill="' + background + '"/>' +
-    '<text x="48" y="54" text-anchor="middle" dominant-baseline="middle" fill="white" ' +
-    'font-family="sans-serif" font-size="25" font-weight="bold">' + code + '</text></svg>';
-  return 'data:image/svg+xml,' + encodeURIComponent(svg);
-}
-
 function normalizeTeam(league, candidate, side) {
   if (!candidate || typeof candidate !== 'object') return null;
   const code = text(candidate.abbreviation, 12).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
   if (!code) return null;
 
   const id = leagues[league].prefix + '-' + code.toLowerCase();
-  if (isTeamId(id)) return team(id);
+  const identified = providerTeam(league, candidate.id, code);
+  if (identified) return identified;
 
   const city = text(candidate.city ?? candidate.location, 64);
   const name = text(candidate.name, 64) || code;
@@ -54,7 +47,7 @@ function normalizeTeam(league, candidate, side) {
   const accent = side === 'away' ? '#adc8ff' : '#e3baff';
   return {
     id, league, city, name, fullName, code, primary, secondary: '#293443',
-    accent, color: accent, text: '#ffffff', logo: fallbackLogo(code, primary),
+    accent, color: accent, text: '#ffffff', logo: abbreviationLogo({ code, primary, text: '#ffffff' }),
   };
 }
 
@@ -109,6 +102,7 @@ function periodStats(league, candidate) {
     const away = number(candidate[awayKey]);
     const home = number(candidate[homeKey]);
     if (away !== null && home !== null) stats.push({ label, away, home });
+    else if (league === 'NBA' && (away !== null || home !== null)) stats.push({ label, away: away ?? '–', home: home ?? '–' });
   }
   for (let quarter = 1; quarter <= 4; quarter++) {
     const prefix = league === 'NFL' ? 'team_' : '';
