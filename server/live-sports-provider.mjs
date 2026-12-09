@@ -94,7 +94,8 @@ function gamePeriod(candidate, label) {
 function gameClock(candidate, label, period) {
   if (/^(?:Halftime|Intermission|End )/.test(period ?? '')) return null;
   const time = text(candidate.time, 24);
-  if (/^\d{1,2}:[0-5]\d(?:\.\d+)?$/.test(time)) return time;
+  const reported = time.match(/^(?:(?:Q[1-4]|(?:\d+)?OT\d*)\s+)?(\d{1,2}:[0-5]\d(?:\.\d+)?)$/i);
+  if (reported) return reported[1];
   // NFL Games may report the clock and period together in its human-readable
   // status. Do not parse any clock from a scheduled start time.
   return period && !/\b(?:am|pm)\b/i.test(label)

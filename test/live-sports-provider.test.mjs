@@ -60,6 +60,10 @@ test('recognizes halftime, intermissions and overtime without mistaking a schedu
   assert.equal(overtime.status, 'active');
   assert.equal(overtime.period, '2OT');
   assert.equal(overtime.clock, '2:15');
+  const quarterClock = normalizeBallDontLieGame('NBA', { ...nba, status: '2nd Qtr', period: 2, time: 'Q2 10:49' });
+  assert.equal(quarterClock.clock, '10:49');
+  const overtimeClock = normalizeBallDontLieGame('NBA', { ...nba, status: '2OT', period: 6, time: '2OT 1:05.2' });
+  assert.equal(overtimeClock.clock, '1:05.2');
 
   const upcoming = normalizeBallDontLieGame('NBA', { ...nba, status: '7:00 PM ET', period: 0 });
   assert.equal(upcoming.status, 'upcoming');
