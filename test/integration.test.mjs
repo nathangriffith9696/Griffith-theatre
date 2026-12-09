@@ -90,7 +90,7 @@ test('the production server connects remotes, TVs, and persistent local storage'
     await table.getByRole('img', { name: /Cincinnati(?: Bengals)? possession/ }).waitFor({ timeout: 8000 });
     await phone.getByRole('button', { name: 'Cinema', exact: true }).click();
     await phone.getByRole('combobox', { name: /^Movie/ }).selectOption('afterlight');
-    await phone.getByRole('button', { name: 'Start progress' }).click();
+    await phone.getByRole('button', { name: 'Start movie' }).click();
     const progress = table.getByRole('progressbar', { name: 'Movie progress' });
     await Promise.all([
       left.getByRole('heading', { name: 'Afterlight', exact: true }).waitFor({ timeout: 8000 }),

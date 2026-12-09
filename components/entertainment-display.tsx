@@ -3,43 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { boardColors, type MediaItem, type PieceColor, type Screen, type TheatreState } from '../lib/theatre'
-import { formatPlaybackTime, movieCatalog, simulatedMusicSnapshot } from '../lib/entertainment'
+import { simulatedMusicSnapshot } from '../lib/entertainment'
+import { CinemaDisplay } from './cinema-display'
 import { LanternTrailBoard } from './lantern-trail-board'
 import style from './entertainment-display.module.css'
 
 type Props = { state: TheatreState; screen: Screen; now: number }
-
-function Cinema({ state, screen, now }: Props) {
-  const { cinema } = state
-  const selected = movieCatalog.find(({ id }) => id === cinema.movieId)
-  const posterIndex = Math.floor(now / 9000) + (screen === 'right' ? 1 : 0)
-  const poster = selected ?? movieCatalog[posterIndex % movieCatalog.length]
-  const elapsed = Math.min(poster.duration, Math.max(0, cinema.offset + (cinema.playing ? (now - cinema.startedAt) / 1000 : 0)))
-  const status = elapsed >= poster.duration ? 'Finished' : cinema.playing ? 'Playing' : 'Paused'
-
-  if (screen === 'table' && !selected) {
-    return <section className={style.frame}>
-      <div className={style.eyebrow}>Griffith Theatre · Cinema</div>
-      <h1 className={style.heading}>Find your next movie</h1>
-      <p className={style.meta}>Choose a title on the remote to see the playback timer here.</p>
-    </section>
-  }
-
-  return <section className={`${style.frame} ${screen === 'table' ? style.cinemaTable : style.cinema}`}>
-    <div aria-hidden="true" className={`${style.art} ${style[poster.art]}`} />
-    <div className={style.eyebrow}>{selected ? status : 'Featured'} · Simulated catalog</div>
-    <h1 className={style.heading}>{poster.title}</h1>
-    <p className={style.meta}>{poster.genre} · {poster.year}{screen !== 'table' && <span data-focus-secondary> · {poster.tagline}</span>}</p>
-    {screen === 'table' && (
-      <div className={style.playback}>
-        <div className={style.track} role="progressbar" aria-label="Movie progress" aria-valuenow={Math.round(elapsed)} aria-valuemax={poster.duration}>
-          <div className={style.progress} style={{ width: `${elapsed / poster.duration * 100}%` }} />
-        </div>
-        <div className={style.elapsed}><span>{formatPlaybackTime(elapsed)}</span><span>{formatPlaybackTime(poster.duration)}</span></div>
-      </div>
-    )}
-  </section>
-}
 
 const tileColors: Record<PieceColor, string> = { rose: '#df8cb0', amber: '#f6bc74', mint: '#91cead', violet: '#b59bdf' }
 
@@ -243,7 +212,7 @@ function Events({ state, screen, now }: Props) {
 
 export function EntertainmentDisplay(props: Props) {
   switch (props.state.mode) {
-    case 'cinema': return <Cinema {...props} />
+    case 'cinema': return <CinemaDisplay cinema={props.state.cinema} screen={props.screen} now={props.now} />
     case 'game': return <Game {...props} />
     case 'music': return <Music {...props} />
     case 'ambient': return <Ambient {...props} />

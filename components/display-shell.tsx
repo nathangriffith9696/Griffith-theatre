@@ -88,7 +88,7 @@ function DisplaySurface({ screen, state, connected, hasSnapshot, now, physical }
               {mode !== "sports" && mode !== "news" && (
                 <EntertainmentDisplay state={state} screen={screen} now={now} />
               )}
-              {mode !== "sports" && <span className="theatre-output__brand" aria-hidden="true">Griffith Theatre</span>}
+              {mode !== "sports" && mode !== "cinema" && <span className="theatre-output__brand" aria-hidden="true">Griffith Theatre</span>}
               {physical && !connected && <span className="theatre-output__notice" role="status">Reconnecting…</span>}
             </>
           )}

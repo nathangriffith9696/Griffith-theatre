@@ -4,8 +4,9 @@ import { useState, type FormEvent } from 'react'
 import { GAMES, type Game } from '../lib/sports'
 import { replaySpeeds, type ReplaySpeed, type ShotFilter, type SportsSource } from '../lib/live-sports'
 import type { League } from '../lib/sports-branding'
-import { movieCatalog, musicTracks, formatPlaybackTime } from '../lib/entertainment'
+import { musicTracks } from '../lib/entertainment'
 import { screens, type Command, type Screen, type SportView, type TheatreState } from '../lib/theatre'
+import { CinemaControls } from './cinema-controls'
 import styles from './remote.module.css'
 
 export const screenLabels: Record<Screen, string> = { left: 'Left TV', right: 'Right TV', table: 'Coffee table' }
@@ -197,33 +198,6 @@ export function DelayField({ delay, dispatch, disabled }: { delay: number; dispa
     </label>
     <button className={styles.action} type="submit" disabled={disabled}>Apply delay</button>
   </form>
-}
-
-function CinemaControls({ cinema, dispatch, disabled }: { cinema: TheatreState['cinema']; dispatch: Dispatch; disabled: boolean }) {
-  const movie = movieCatalog.find(item => item.id === cinema.movieId)
-  const [offset, setOffset] = useState('')
-  return <div className={styles.form}>
-    <span className={styles.tag}>Demo movie catalog</span>
-    <label>Movie
-      <select value={cinema.movieId ?? ''} disabled={disabled} onChange={event => { setOffset(''); dispatch({ type: 'cinema', movieId: event.target.value || null }) }}>
-        <option value="">Browse rotating posters</option>
-        {movieCatalog.map(item => <option key={item.id} value={item.id}>{item.title} ({item.year})</option>)}
-      </select>
-    </label>
-    {movie && <>
-      <div className={styles.actions}>
-        <button type="button" className={styles.action} disabled={disabled} onClick={() => dispatch({ type: 'cinema', playing: !cinema.playing })}>{cinema.playing ? 'Pause progress' : 'Start progress'}</button>
-        <button type="button" className={`${styles.action} ${styles.secondary}`} disabled={disabled} onClick={() => { setOffset(''); dispatch({ type: 'cinema', offset: 0, playing: false }) }}>Reset progress</button>
-      </div>
-      <form className={styles.row} onSubmit={async event => { event.preventDefault(); if (await dispatch({ type: 'cinema', offset: Number(offset) })) setOffset('') }}>
-        <label>Sync to elapsed seconds
-          <input value={offset} placeholder={String(cinema.offset)} type="number" min={0} max={movie.duration} required disabled={disabled} onChange={event => setOffset(event.target.value)} />
-        </label>
-        <button className={styles.action} type="submit" disabled={disabled}>Sync</button>
-      </form>
-      <p className={styles.muted}>Runtime {formatPlaybackTime(movie.duration)}. Start or sync the progress bar when you start playback on the main TV.</p>
-    </>}
-  </div>
 }
 
 function GameControls({ game, dispatch, disabled }: { game: TheatreState['game']; dispatch: Dispatch; disabled: boolean }) {

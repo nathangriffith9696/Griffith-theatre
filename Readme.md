@@ -32,7 +32,7 @@ If a TV browser does not offer fullscreen, use its own chrome controls where ava
 ## How to use the prototype
 
 - **Game Day** opens with a fresh selection. Pick a live NFL or NBA matchup, try the four simulated leagues, or step through Developer Replay. The left screen shows stats, the right shows scores around the league, and the table shows the field or court. In Custom, choose a matchup and view for each screen. Set favorite teams, per-display themes, and broadcast delay in Settings.
-- **Cinema** rotates original sample posters while browsing. Pick a title, then use the play, pause, or elapsed-time controls when the main TV's movie starts or changes position.
+- **Cinema** rotates two different posters until a title is selected. Start the timer from the phone when the movie plays on the main TV, and use Pause, Resume, Adjust position, or End movie as needed.
 - **Game Night** starts a local turn-based race. Add players and draw from the phone. The screens show the current player, standings, and the original game board.
 - **Music** uses an example playback state and queue. Guests can submit requests through the QR page. The display fades after playback has been paused for 30 seconds. Guest requests are session data.
 - **Ambient** plays local uploads up to 30 MB per file in the selected album on the two portrait screens and shows a clock on the table.
@@ -40,7 +40,7 @@ If a TV browser does not offer fullscreen, use its own chrome controls where ava
 - **News** uses simulated headlines, forecast, radar, and dashboard items for Norwalk, Ohio. Times and dates use Eastern time.
 - **Off** blacks out the secondary displays.
 
-Movie metadata, music playback and lyrics, and news feeds are simulated. The demo does not stream commercial movies or music. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the remaining provider and hardware work.
+Cinema has a labeled demo and optional real metadata. Music playback and lyrics and news feeds are simulated. The demo does not stream commercial movies or music. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the remaining provider and hardware work.
 
 ## Development and data
 
@@ -75,3 +75,12 @@ The Live NBA displays show the score and period without a running clock. The fre
 The BALLDONTLIE team catalogs identify all 30 current NBA and 32 NFL franchises by league and stable provider ID. The theatre uses existing bundled artwork where it is present and team abbreviations for remaining slots. It supports licensed local PNG overrides, with each file named by the theatre team ID, such as `nba-cle.png`, `nba-lal.png`, or `nfl-cle.png`. Keep those images in a private directory and set `THEATRE_TEAM_LOGO_DIR` to its absolute path before starting the host. Retain any attribution required by the asset license.
 
 No new league logos are bundled. The league and ESPN terms do not establish permission to republish their team artwork in this public repository. Existing college branding, including Ohio State, is served from the same bundled paths. [NBA terms](https://www.nba.com/termsofuse) · [NFL terms](https://www.nfl.com/legal/terms/) · [Disney and ESPN terms](https://disneytermsofuse.com/english/)
+
+
+## Cinema setup
+
+- **Demo** works without credentials. Choose Cinema for the rotating lobby, or use the phone to search and select a demo title.
+- **Real posters and metadata** use [TMDB](https://developer.themoviedb.org/docs/faq), whose developer API is free for noncommercial use with attribution. Request a developer API credential from the API section of your TMDB account, then copy the **API Read Access Token**.
+- On the theatre host, add `TMDB_READ_ACCESS_TOKEN=your_read_access_token` to the ignored `.env.local` file. Start with `node --env-file=.env.local server.mjs --production` after building. In an environment that requires an HTTP proxy, also pass `--use-env-proxy` before the script name.
+- The server requests and caches catalog metadata. Browsers load poster images from TMDB's image CDN. The credential stays on the host. The Cinema credits include the approved TMDB logo and attribution. If the provider is unavailable, the lobby and remote still offer demo titles.
+- Select a title before pressing **Start movie**. Pause and resume from the remote. Use **Adjust position** for elapsed time such as `37:20` and a runtime such as `2:04:00`. If TMDB supplies no runtime, set it before starting. **End movie** returns the room to the lobby. The main TV and Apple TV remain manually controlled.

@@ -4,9 +4,6 @@
 .meta { letter-spacing: 0; }
 .list { display: grid; margin: 1em 0; gap: .4em; list-style: none; padding: 0; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .55em .7em; background: #1d1730; border-radius: .5em; }
-.track { z-index: 1; width: 100%; height: clamp(.45rem, 2.2cqi, 1.25rem); border-radius: 99px; overflow: hidden; background: #cdb8f44a; }
-.progress { height: 100%; background: linear-gradient(90deg, #a686fc, #f2c3ff); }
-.playback { position: absolute; left: 6%; right: 6%; bottom: 9%; padding: .75rem; border-radius: .6rem; background: #0a0817df; }
 .art { position: absolute; inset: 0; z-index: -2; background-color: #27163f; overflow: hidden; }
 .art::before, .art::after { content: ''; display: block; position: absolute; }
 .art::after { inset: 0; background: linear-gradient(0deg, #0d071c 4%, transparent 84%); }
@@ -18,8 +15,6 @@
 .velvet::before { width: 49%; aspect-ratio: 1; top: 14%; left: 25%; border-radius: 50%; border: .3rem double #ffe4ac; box-shadow: inset 0 0 3rem #ffdba340, 0 0 3rem #0009; }
 .coast { background-image: linear-gradient(#22294e 12%, #e491a2 48%, #404563 49%, #2f516b 75%); }
 .coast::before { inset: 46% -5% 0; background: repeating-linear-gradient(0deg, #9ea5b897, transparent 5%, transparent 9%); transform: skewX(18deg); }
-.cinema { justify-content: flex-end; padding-bottom: 15%; }
-.cinemaTable { justify-content: center; padding-top: 0; padding-bottom: 15%; }
 .album { display: grid; place-items: center; width: 78%; aspect-ratio: 1; margin: 0 auto 1rem; background: conic-gradient(from 45deg, #ffcead, #872ec0, #120a21, #0c0920, #7345b7, #ffcead); border: 1px solid #e6b3ee7a; border-radius: .6em; }
 .album::before { content: ''; width: 60%; aspect-ratio: 1; border: 1px solid #ffdcdfb0; border-radius: 50%; background: repeating-radial-gradient(circle, #21193b 4%, #151126 6%); box-shadow: 0 0 2rem #faacfe4d; }
 .faded { opacity: .12; transition: opacity 1.8s ease; }
@@ -55,7 +50,6 @@
 .burst { position: absolute; width: .3rem; height: .3rem; color: #fbe5ac; border-radius: 50%; animation: bloom 1.8s ease-out infinite; box-shadow: 0 -2.5rem, 1.75rem -1.75rem, 2.5rem 0, 1.75rem 1.75rem, 0 2.5rem, -1.75rem 1.75rem, -2.5rem 0, -1.75rem -1.75rem; }
 @keyframes bloom { from { opacity: 1; transform: scale(.1); } to { opacity: 0; transform: scale(2); } }
 @media (prefers-reduced-motion: reduce) { .burst { animation: none; } .ball { transition: none; } }
-.elapsed { display: flex; justify-content: space-between; margin-top: .35em; color: #eee3ff; font-variant-numeric: tabular-nums; font-size: clamp(.65rem, 2.3cqi, 1rem); }
 .draw { width: 32%; aspect-ratio: 2 / 3; border: .3rem double #fffb; border-radius: .8em; transform: rotate(-8deg); box-shadow: .4rem .6rem #12101fcc; }
 .requestQr { text-align: center; display: grid; gap: .35em; }
 .albumArtwork { display: block; width: 78%; aspect-ratio: 1; object-fit: contain; margin: 0 auto 1rem; border-radius: .6em; }
@@ -64,8 +58,7 @@
 .album-coast { background: linear-gradient(#503e76, #f1b0b9 45%, #507298 46%, #1a294c 80%); }
 @supports not (font-size: 1cqi) {
   .heading { font-size: 2rem; }
-  .eyebrow, .meta, .elapsed { font-size: .875rem; }
-  .track { height: .7rem; }
+  .eyebrow, .meta { font-size: .875rem; }
   .clock { font-size: 3.6rem; }
   .countdown { font-size: 2.8rem; }
 }

@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import test from 'node:test';
+import { chromium } from 'playwright';
+import { createCinemaCatalog } from '../server/cinema-catalog.mjs';
+import { createDataDirectory, findChromium, open, startTheatre } from './harness.mjs';
+
+test('TMDB search distinguishes years, shares lobby requests, and keeps the token on the server', async t => {
+  const rows = [
+    { id: 1, title: 'The Example', release_date: '1984-01-01', poster_path: '/example.jpg' },
+    { id: 2, title: 'The Example', release_date: '2024-01-01', poster_path: '/example2.jpg' },
+  ];
+  const requests = [];
+  const catalog = createCinemaCatalog({ token: 'server-only-fixture', fetchImpl: async (url, init) => {
+    assert.equal(init.headers.Authorization, 'Bearer server-only-fixture');
+    requests.push(url);
+    return Response.json(url.includes('/movie/2?') ? { ...rows[1], runtime: 127 } : { results: rows });
+  } });
+  const server = createServer((request, response) => void catalog.handle(request, response));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path).then(response => response.json());
+  const results = await get('/api/cinema/search?q=The%20Example');
+  assert.deepEqual(results.movies.map(movie => [movie.id, movie.year]), [['tmdb-1', 1984], ['tmdb-2', 2024]]);
+  assert.ok(!JSON.stringify(results).includes('server-only-fixture'));
+  const lobby = await Promise.all([get('/api/cinema/lobby'), get('/api/cinema/lobby')]);
+  assert.deepEqual(lobby[0], lobby[1]);
+  assert.equal(requests.filter(url => url.includes('/movie/popular')).length, 1);
+  assert.equal((await get('/api/cinema/movie/tmdb-2')).movie.duration, 7620);
+  assert.equal(catalog.findMovie('tmdb-2').poster, 'https://image.tmdb.org/t/p/w780/example2.jpg');
+});
+
+test('Cinema stays at zero for two real minutes, then syncs start, adjustment, refresh and end', { timeout: 160_000 }, async t => {
+  const executablePath = await findChromium();
+  if (!executablePath) return t.skip('Chromium is needed for the Cinema flow.');
+  const directory = await createDataDirectory(t);
+  const server = await startTheatre(directory, { env: { TMDB_READ_ACCESS_TOKEN: '' } });
+  t.after(server.stop);
+  const browser = await chromium.launch({ executablePath });
+  t.after(() => browser.close());
+  const [phone, left, right, table, preview] = await Promise.all([
+    open(browser, server.url, 'remote', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }),
+    open(browser, server.url, 'left', { viewport: { width: 720, height: 1280 } }),
+    open(browser, server.url, 'right', { viewport: { width: 720, height: 1280 } }),
+    open(browser, server.url, 'table', { viewport: { width: 1280, height: 720 } }),
+    open(browser, server.url, 'preview', { viewport: { width: 1440, height: 960 } }),
+  ]);
+  const screenshotDirectory = process.env.GRIFFITH_CINEMA_SCREENSHOTS;
+  if (screenshotDirectory) await mkdir(screenshotDirectory, { recursive: true });
+  const capture = (page, name) => screenshotDirectory
+    ? page.screenshot({ path: join(screenshotDirectory, name + '.jpg'), type: 'jpeg', quality: 92 }) : undefined;
+  await phone.getByRole('button', { name: 'Cinema', exact: true }).click();
+  await table.getByRole('region', { name: 'Cinema Lobby' }).waitFor();
+  for (const page of [left, right]) await page.locator('[data-cinema-phase="lobby"]').waitFor();
+  await preview.waitForFunction(() => {
+    const movies = [...document.querySelectorAll('[data-cinema-phase="lobby"]')].map(item => item.dataset.cinemaMovie);
+    return movies.length === 2 && movies[0] !== movies[1];
+  });
+  await capture(preview, 'cinema-lobby');
+
+  await phone.getByRole('combobox', { name: /^Movie/ }).selectOption('afterlight');
+  for (const page of [left, right, table]) await page.getByRole('heading', { name: 'Afterlight', exact: true }).waitFor();
+  const progress = table.getByRole('progressbar', { name: 'Movie progress' });
+  assert.equal(await progress.getAttribute('aria-valuenow'), '0');
+  await preview.locator('[data-cinema-phase="selected"]').last().waitFor();
+  assert.equal(await preview.locator('[data-cinema-movie="afterlight"]').count(), 3);
+  await capture(preview, 'cinema-selected');
+  await delay(120_000);
+  assert.equal(await progress.getAttribute('aria-valuenow'), '0');
+  assert.ok(await phone.getByRole('button', { name: 'Start movie' }).isVisible());
+
+  await phone.getByRole('button', { name: 'Start movie' }).click();
+  await table.locator('[aria-label="Movie progress"]:not([aria-valuenow="0"])').waitFor();
+  await phone.getByRole('button', { name: 'Pause', exact: true }).click();
+  await phone.getByRole('button', { name: 'Resume', exact: true }).waitFor();
+  await phone.getByLabel('Elapsed time').fill('37:20');
+  await phone.getByLabel('Runtime', { exact: true }).fill('2:04:00');
+  await phone.getByRole('button', { name: 'Adjust position' }).click();
+  await table.locator('[aria-label="Movie progress"][aria-valuenow="2240"][aria-valuemax="7440"]').waitFor();
+  await phone.getByRole('button', { name: 'Resume', exact: true }).click();
+  await phone.getByRole('button', { name: 'Pause', exact: true }).waitFor();
+  await capture(phone, 'cinema-phone-playback');
+  await table.reload();
+  await table.getByRole('heading', { name: 'Afterlight', exact: true }).waitFor();
+  const resumed = Number(await progress.getAttribute('aria-valuenow'));
+  assert.ok(resumed >= 2240 && resumed < 2260);
+  await phone.getByRole('button', { name: 'End movie', exact: true }).click();
+  await table.getByRole('region', { name: 'Cinema Lobby' }).waitFor();
+  for (const page of [left, right]) await page.locator('[data-cinema-phase="lobby"]').waitFor();
+});

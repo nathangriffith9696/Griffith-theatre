@@ -1,3 +1,4 @@
+import type { CinemaPlayback } from './cinema'
 import { emptySportsFeed, type SportsFeed, type SportsSource, type ReplaySpeed, type ShotFilter } from './live-sports.ts'
 import type { MusicSnapshot } from './entertainment'
 import { defaultFavoriteTeams } from './sports-branding.ts'
@@ -24,7 +25,7 @@ export type TheatreState = {
   mode: Mode
   settings: Settings
   sports: { follow: boolean; gameId: string | null; assignments: Record<Screen, { gameId: string | null; view: SportView }>; startedAt: number; source: SportsSource; shotFilter: ShotFilter; watchedId: string | null; feed: SportsFeed; replay: { playing: boolean; speed: ReplaySpeed } }
-  cinema: { movieId: string | null; playing: boolean; startedAt: number; offset: number }
+  cinema: CinemaPlayback
   game: { players: Player[]; turn: number; lastDraw: PieceColor | null; winner: number | null }
   music: { playing: boolean; startedAt: number; offset: number; pausedAt: number; trackIndex: number; requests: Request[]; snapshot?: MusicSnapshot }
   ambient: { album: string; items: MediaItem[]; albums: string[] }
@@ -36,7 +37,7 @@ export type Command =
   | { type: 'mode'; mode: Mode }
   | { type: 'settings'; rotation?: { screen: Screen; degrees: Rotation }; presentation?: Presentation; broadcastDelay?: number; favoriteTeams?: string[]; favoriteTeam?: { id: string; enabled: boolean }; sportsTheme?: { screen: Screen; theme: string } }
   | { type: 'sports'; source?: SportsSource; shotFilter?: ShotFilter; watchedId?: string | null; replay?: { action: 'play' | 'pause' | 'next' | 'speed'; speed?: ReplaySpeed }; follow?: boolean; gameId?: string | null; assignment?: { screen: Screen; gameId?: string | null; view?: SportView } }
-  | { type: 'cinema'; movieId?: string | null; playing?: boolean; offset?: number }
+  | { type: 'cinema'; movieId?: string | null; playing?: boolean; offset?: number; runtime?: number }
   | { type: 'game'; action: 'start'; names: string[] }
   | { type: 'game'; action: 'draw' }
   | { type: 'music'; action: 'play' | 'pause' | 'next' }
@@ -57,7 +58,7 @@ export function initialState(now = Date.now()): TheatreState {
     sports: { follow: true, gameId: null, source: 'simulation', shotFilter: 'all', watchedId: null, feed: emptySportsFeed, replay: { playing: false, speed: 1 }, assignments: {
       left: { gameId: null, view: 'stats' }, right: { gameId: null, view: 'league' }, table: { gameId: null, view: 'visual' },
     }, startedAt: now },
-    cinema: { movieId: null, playing: false, startedAt: now, offset: 0 },
+    cinema: { movieId: null, movie: null, runtime: null, playing: false, hasStarted: false, startedAt: now, offset: 0 },
     game: { players: [], turn: 0, lastDraw: null, winner: null },
     music: { playing: false, startedAt: now, offset: 0, pausedAt: now, trackIndex: 0, requests: [] },
     ambient: { album: 'Family', items: [], albums: ['Family'] },

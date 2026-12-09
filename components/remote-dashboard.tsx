@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 import { getGame } from '../lib/sports'
 import { leagues, TEAMS } from '../lib/sports-branding'
-import { movieCatalog } from '../lib/entertainment'
 import { modes, screens, type Command, type Mode, type Presentation, type Rotation, type Screen, type TheatreState } from '../lib/theatre'
 import { DelayField, ModeControls, screenLabels } from './remote-controls'
 import { RemoteIcon, type RemoteIconName } from './remote-icons'
@@ -39,7 +38,7 @@ function descriptionFor(state: TheatreState, screen: Screen) {
     return `${game.away.code} at ${game.home.code}`
   }
   if (state.mode === 'cinema') {
-    const movie = movieCatalog.find(item => item.id === state.cinema.movieId)
+    const movie = state.cinema.movie
     return movie ? movie.title : screen === 'table' ? 'Cinema lobby' : 'Rotating movie posters'
   }
   if (state.mode === 'game') return { left: 'Current player', right: 'Standings', table: 'Game board' }[screen]

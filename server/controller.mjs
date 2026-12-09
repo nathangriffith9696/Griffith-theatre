@@ -125,19 +125,32 @@ function updateSports(sports, command, now) {
   }
 }
 
-function updateCinema(cinema, command, now) {
+function updateCinema(cinema, command, now, findMovie) {
   const movieId = own(command, 'movieId') ? command.movieId : cinema.movieId;
+  if (movieId === null && own(command, 'movieId')) {
+    Object.assign(cinema, initialState(now).cinema);
+    return;
+  }
   const changedMovie = movieId !== cinema.movieId;
-  const movie = movieCatalog.find(({ id }) => id === movieId);
-  requireValue(movieId === null || movie, 'Choose an available movie.');
+  const movie = changedMovie ? findMovie(movieId) : cinema.movie;
+  requireValue(movie, 'Choose an available movie.');
   if (own(command, 'playing')) requireValue(typeof command.playing === 'boolean', 'Choose whether playback is active.');
-  requireValue(movie || command.playing !== true, 'Choose a movie before starting playback.');
-  const offset = own(command, 'offset') ? command.offset : changedMovie ? 0 : elapsed(cinema, now);
-  requireValue(Number.isFinite(offset) && offset >= 0 && (movie || offset === 0), 'Enter a valid playback position.');
+  if (own(command, 'runtime')) {
+    requireValue(Number.isInteger(command.runtime) && command.runtime > 0 && command.runtime <= 86400, 'Enter a runtime between one second and 24 hours.');
+  }
+  const runtime = command.runtime ?? (changedMovie ? movie.duration : cinema.runtime);
+  const current = changedMovie ? 0 : Math.min(cinema.runtime ?? Infinity, elapsed(cinema, now));
+  const offset = own(command, 'offset') ? command.offset : current;
+  requireValue(Number.isFinite(offset) && offset >= 0, 'Enter a valid playback position.');
+  const playing = command.playing ?? (!changedMovie && cinema.playing && current < (cinema.runtime ?? Infinity));
+  requireValue(!playing || runtime !== null, 'Set the movie runtime before starting.');
   cinema.movieId = movieId;
-  cinema.playing = Boolean(movie && (command.playing ?? (!changedMovie && cinema.playing)));
+  cinema.movie = movie;
+  cinema.runtime = runtime;
+  cinema.hasStarted = playing || (!changedMovie && cinema.hasStarted);
+  cinema.offset = Math.min(offset, runtime ?? Infinity);
+  cinema.playing = playing && cinema.offset < runtime;
   cinema.startedAt = now;
-  cinema.offset = Math.min(offset, movie?.duration ?? 0);
 }
 
 function updateGame(game, command, now) {
@@ -214,7 +227,7 @@ function updateAlbum(ambient, command) {
   }
 }
 
-export function createController(store, onState, timeZone = 'America/New_York', { liveProvider } = {}) {
+export function createController(store, onState, timeZone = 'America/New_York', { liveProvider, findCinemaMovie = id => { const movie = movieCatalog.find(({ id: candidate }) => candidate === id); return movie && { ...movie, source: 'demo' }; } } = {}) {
   // Validate the configured time zone before opening a listener.
   new Intl.DateTimeFormat('en-US', { timeZone });
   let state = initialState();
@@ -316,6 +329,7 @@ export function createController(store, onState, timeZone = 'America/New_York', 
           if (next.mode === command.mode) return { ok: true };
           if (next.mode === 'music') pauseMusic(next.music, now);
           next.mode = command.mode;
+          if (next.mode === 'cinema') next.cinema = initialState(now).cinema;
           if (next.mode === 'sports') {
             next.sports = initialState(now).sports;
             if (liveProvider && (liveProvider.configured?.() ?? true)) next.sports.source = 'live';
@@ -350,7 +364,8 @@ export function createController(store, onState, timeZone = 'America/New_York', 
           break;
         }
         case 'cinema':
-          updateCinema(next.cinema, command, now);
+          requireValue(next.mode === 'cinema', 'Activate Cinema first.');
+          updateCinema(next.cinema, command, now, findCinemaMovie);
           break;
         case 'game':
           updateGame(next.game, command, now);

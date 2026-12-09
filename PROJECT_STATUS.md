@@ -47,7 +47,7 @@ The preview was verified with fixtures. For an actual live game, save a free BAL
 ## Provider and hardware work
 
 - **Sports** supports free live NFL and NBA Games data when a BALLDONTLIE key is configured. See the Phase 3 coverage table for the limits of each feed.
-- **Cinema** uses original sample artwork and manual sync controls. A licensed popular-movie catalog can supply real metadata and artwork.
+- **Cinema** supports the original labeled demo and an optional TMDB catalog. The free noncommercial API provides popular posters, remake-aware search, and runtime when documented. See [Cinema setup](Readme.md#cinema-setup).
 - **Music** uses simulated playback and queue data. Live integration needs Spotify authorization, server-side token refresh, and an authorized timed-lyrics provider with compatible reuse terms. Guest requests are stored in the theatre queue for the current session.
 - **News** uses simulated headlines, weather, radar, finance, alerts, traffic and calendar items. Live sources and private calendar configuration remain future work.
 - **Hardware** still needs on-device acceptance testing with the actual iPhone, Insignia Fire TV Silk browsers, and the coffee-table TV browser. Validate video formats, rotation and browser chrome on those devices.
@@ -68,3 +68,11 @@ Install and run as described in [Readme.md](Readme.md). Simulation and Developer
 The hardwood shows the released period's scoring at each end. The near sideline shows overall score, period, quarter and overtime splits, and the lead trend where space permits. Missing splits are dashes, and future periods stay blank. The lead trend combines reported completed-quarter totals before the first observation with subsequently observed score margins. The score and every split use the same delayed observation. Replay and coordinate-enabled games retain the shot chart.
 
 Production Chromium verified the Q3 Celtics–Cavaliers fixture at 1920 × 1080. Boston scored 20 to Cleveland's 14 that quarter, while Cleveland led the game 82–75. The review also rendered all 30 NBA and 32 NFL identity images. The existing repository supplies 12 authentic primary images per league, and 18 NBA and 20 NFL positions currently use labeled abbreviation fallbacks. No new authentic artwork was committed because the sources reviewed did not grant redistribution rights. The host can use separately licensed artwork via `THEATRE_TEAM_LOGO_DIR`.
+
+## Cinema lobby and playback
+
+Cinema opens with two different rotating portraits and a Griffith Theatre lobby graphic on the table. Selecting a title loads the same artwork on all displays at zero. The phone controls start, pause, resume, position, runtime and ending the movie. The server shares the playback anchor, and refreshed displays recover the position while Cinema is active.
+
+Production Chromium exercised the phone and all three displays through selection, a real two-minute zero-progress hold, manual start, pause, adjustment to 37:20 with a runtime override, resume, table refresh and End movie. [Demo screenshots](docs/cinema)
+
+No TMDB token was configured during testing. The server-side adapter was exercised with provider-shaped fixtures for remake years, runtime, poster URLs, shared requests and token isolation. Actual TMDB searches and posters need the host credential described in [Cinema setup](Readme.md#cinema-setup).
