@@ -73,3 +73,33 @@ export async function startTheatre(dataDirectory, { nodeArgs = [], env = {} } = 
   await stop();
   throw new Error(`Theatre server did not become ready. ${processError?.message ?? ''}\n${logs}`);
 }
+
+export function observeStates(socket, context) {
+  const packets = [];
+  socket.on('state', (packet) => packets.push(packet));
+  context.after(() => socket.close());
+  return { packets, async wait(predicate, timeout = 8000) {
+    const previous = packets.findLast(predicate);
+    if (previous) return previous;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        socket.off('state', onState);
+        reject(new Error('Theatre did not publish the matching released snapshot.'));
+      }, timeout);
+      function onState(packet) {
+        if (!predicate(packet)) return;
+        clearTimeout(timer);
+        socket.off('state', onState);
+        resolve(packet);
+      }
+      socket.on('state', onState);
+    });
+  } };
+}
+
+export async function open(context, url, route, options) {
+  const page = await context.newPage(options);
+  page.setDefaultTimeout(8000);
+  await page.goto(`${url}/${route}`);
+  return page;
+}

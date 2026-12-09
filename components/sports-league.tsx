@@ -73,7 +73,7 @@ function LeagueMatchup({ row }: { row: LeagueRow }) {
       </div>
       <div className={styles.gameInfo}>
         <span className={styles.period}>{statusLabel}</span>
-        {inPlay && clock && <strong className={styles.clock}>{clock}</strong>}
+        {inPlay && clock && <strong className={styles.clock} data-game-clock="">{clock}</strong>}
         {status === "upcoming" && tipTime && <strong className={styles.tipTime}>{tipTime}</strong>}
         {showRedZone && <span className={styles.redZone}>Red zone</span>}
         {stale && <span className={styles.stale}>Stale</span>}
@@ -134,7 +134,7 @@ export function SportsLeague({ game, elapsedMs, presentation }: BroadcastProps) 
   return <LeagueBoard league={game.league} rows={rows} elapsedMs={elapsedMs} presentation={presentation} source="simulation" />
 }
 
-function releasedRow({ game, update, stale }: ReleasedGame): LeagueRow {
+function releasedRow({ game, update, stale }: ReleasedGame, source: SportsSource): LeagueRow {
   const football = update?.football
   return {
     game,
@@ -142,7 +142,7 @@ function releasedRow({ game, update, stale }: ReleasedGame): LeagueRow {
     period: update?.period ?? null,
     awayScore: update?.awayScore ?? null,
     homeScore: update?.homeScore ?? null,
-    clock: update?.clock ?? null,
+    clock: source === "live" && game.league === "NBA" ? null : update?.clock ?? null,
     overtime: !!update?.period && /\bOT(?:[0-9]+)?\b|overtime/i.test(update.period),
     redZone: !!football && (football.direction === 1 ? football.yard >= 80 : football.yard <= 20),
     possession: football?.possession,
@@ -163,7 +163,7 @@ export function LiveSportsLeague({ league, feed, watchedId, elapsedMs, presentat
     if (game.id === watchedId && update?.status !== "final") return 0
     return update?.status === "active" ? 1 : update?.status === "upcoming" ? 2 : 3
   }
-  const rows = games.sort((left, right) => rowStatus(left) - rowStatus(right)).map(releasedRow)
+  const rows = games.sort((left, right) => rowStatus(left) - rowStatus(right)).map(game => releasedRow(game, source))
   const status = feed.leagues[league]?.status
   const empty = status === "unavailable" ? `${league} feed unavailable`
     : status === "unconfigured" ? `${league} feed is not configured`

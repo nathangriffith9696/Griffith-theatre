@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { chromium } from 'playwright';
 import { io } from 'socket.io-client';
-import { createDataDirectory, findChromium, startTheatre } from './harness.mjs';
+import { createDataDirectory, findChromium, observeStates, open, startTheatre } from './harness.mjs';
 
 const browns = 'replay-cin-cle';
 const ravens = 'replay-pit-bal';
@@ -22,36 +22,6 @@ const choose = (page, label, id) => page.getByRole('combobox', { name: label }).
 const gameSelector = (id) => `[data-game-id="${id}"]`;
 const rowSelector = (id) => `[data-league-game="${id}"]`;
 const homeSelector = '[data-score-side="home"]';
-
-function observeStates(socket, context) {
-  const packets = [];
-  socket.on('state', (packet) => packets.push(packet));
-  context.after(() => socket.close());
-  return { packets, async wait(predicate, timeout = 8000) {
-    const previous = packets.findLast(predicate);
-    if (previous) return previous;
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        socket.off('state', onState);
-        reject(new Error('Theatre did not publish the matching released snapshot.'));
-      }, timeout);
-      function onState(packet) {
-        if (!predicate(packet)) return;
-        clearTimeout(timer);
-        socket.off('state', onState);
-        resolve(packet);
-      }
-      socket.on('state', onState);
-    });
-  } };
-}
-
-async function open(context, url, route, options) {
-  const page = await context.newPage(options);
-  page.setDefaultTimeout(8000);
-  await page.goto(`${url}/${route}`);
-  return page;
-}
 
 async function expectScore(surface, score, timeout = 8000) {
   await visible(surface.locator(homeSelector).and(surface.getByText(String(score), { exact: true })).first(), timeout);

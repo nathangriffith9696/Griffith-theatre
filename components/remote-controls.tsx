@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { GAMES, type Game } from '../lib/sports'
-import { replaySpeeds, type ReplaySpeed, type SportsSource } from '../lib/live-sports'
+import { replaySpeeds, type ReplaySpeed, type ShotFilter, type SportsSource } from '../lib/live-sports'
 import type { League } from '../lib/sports-branding'
 import { movieCatalog, musicTracks, formatPlaybackTime } from '../lib/entertainment'
 import { screens, type Command, type Screen, type SportView, type TheatreState } from '../lib/theatre'
@@ -95,6 +95,55 @@ function ReplayControls({ replay, dispatch, disabled }: {
   </fieldset>
 }
 
+function ShotChartControls({ sports, dispatch, disabled }: {
+  sports: SportsState
+  dispatch: Dispatch
+  disabled: boolean
+}) {
+  const assignment = sports.assignments.table
+  const id = sports.follow ? sports.gameId : assignment.gameId
+  if (sports.source === 'simulation' || assignment.view !== 'visual' || !id) return null
+
+  const released = sports.feed.games[id]
+  const game = released?.game ?? sports.feed.choices.find(choice => choice.id === id)
+  if (game?.league !== 'NBA') return null
+
+  const update = released?.update
+  const shots = update?.shots ?? []
+  const teams = (['away', 'home'] as const).map(side => {
+    const players = new Map<string, string>()
+    for (const player of update?.nbaBox?.[side].players ?? []) players.set(player.id, player.name)
+    for (const shot of shots) {
+      if (shot.side === side && shot.playerId && shot.playerName && !players.has(shot.playerId)) {
+        players.set(shot.playerId, shot.playerName)
+      }
+    }
+    return { side, name: game[side].fullName, players: [...players].sort((a, b) => a[1].localeCompare(b[1])) }
+  })
+  const filter = sports.shotFilter
+  const existingPlayer = teams.some(({ players }) => players.some(([playerId]) => filter === `player:${playerId}`))
+  const retainedPlayer = filter.startsWith('player:') && !existingPlayer
+  const hasLocations = shots.some(shot => Number.isFinite(shot.x) && Number.isFinite(shot.y))
+
+  return <fieldset className={styles.form}>
+    <legend>Coffee table shot chart</legend>
+    <label>Shot chart filter
+      <select value={filter} disabled={disabled}
+        onChange={event => void dispatch({ type: 'sports', shotFilter: event.target.value as ShotFilter })}>
+        <option value="all">Both teams</option>
+        {teams.map(({ side, name }) => <option key={side} value={side}>{name}</option>)}
+        {retainedPlayer && <option value={filter} disabled hidden>Selected player</option>}
+        {teams.map(({ side, name, players }) => players.length > 0 && <optgroup key={side} label={`${name} players`}>
+          {players.map(([playerId, name]) => <option key={playerId} value={`player:${playerId}`}>{name}</option>)}
+        </optgroup>)}
+      </select>
+    </label>
+    {!update && <p className={styles.muted}>Player and shot data appear after this matchup syncs to the broadcast.</p>}
+    {update && !hasLocations && <p className={styles.muted}>Shot locations are unavailable. The table shows any available shooting splits and scoring history.</p>}
+    {update && teams.every(({ players }) => players.length === 0) && <p className={styles.muted}>Player filters appear when the feed includes player details.</p>}
+  </fieldset>
+}
+
 function SportsControls({ state, dispatch, disabled }: { state: TheatreState; dispatch: Dispatch; disabled: boolean }) {
   const { sports, settings } = state
   const { source } = sports
@@ -134,6 +183,7 @@ function SportsControls({ state, dispatch, disabled }: { state: TheatreState; di
           </fieldset>
         })}
       </>}
+    <ShotChartControls sports={sports} dispatch={dispatch} disabled={disabled} />
     <DelayField key={settings.broadcastDelay} delay={settings.broadcastDelay} dispatch={dispatch} disabled={disabled} />
     {source === 'replay' && <ReplayControls replay={sports.replay} dispatch={dispatch} disabled={disabled} />}
   </div>

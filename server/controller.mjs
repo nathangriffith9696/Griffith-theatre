@@ -75,6 +75,8 @@ function updateSettings(settings, command) {
 }
 
 function updateSports(sports, command, now) {
+  const tableGame = () => sports.follow ? sports.gameId : sports.assignments.table.gameId;
+  const previousTableGame = tableGame();
   const isGame = (id) => id === null || (sports.source === 'simulation'
     ? Boolean(getGame(id))
     : sports.feed.choices.some((game) => game.id === id));
@@ -104,6 +106,22 @@ function updateSports(sports, command, now) {
     requireValue(views.includes(view) && (!own(assignment, 'gameId') || isGame(gameId)), 'Choose a view and an available matchup.');
     if (!Object.values(sports.assignments).some((current) => current.gameId) && gameId && !sports.gameId) sports.startedAt = now;
     sports.assignments[screen] = { gameId, view };
+  }
+  const nextTableGame = tableGame();
+  if (previousTableGame !== nextTableGame) sports.shotFilter = 'all';
+  if (own(command, 'shotFilter')) {
+    const released = sports.feed.games[nextTableGame];
+    requireValue(sports.source !== 'simulation' && released?.game.league === 'NBA', 'Choose an NBA game for the coffee table first.');
+    const filter = command.shotFilter;
+    const playerId = typeof filter === 'string' && filter.startsWith('player:') ? filter.slice(7) : null;
+    const update = released.update;
+    const playerAvailable = playerId && (
+      update?.nbaBox?.away.players.some(({ id }) => id === playerId) ||
+      update?.nbaBox?.home.players.some(({ id }) => id === playerId) ||
+      update?.shots?.some((shot) => shot.playerId === playerId)
+    );
+    requireValue(['all', 'away', 'home'].includes(filter) || playerAvailable, 'Choose a team or a player shown for this game.');
+    sports.shotFilter = filter;
   }
 }
 

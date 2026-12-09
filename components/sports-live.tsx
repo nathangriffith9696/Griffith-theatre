@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import type { ConfirmedShot, ReleasedGame, SportsGameUpdate, SportsSource } from "../lib/live-sports"
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from "react"
+import type { ConfirmedShot, NbaBox, NbaTeamBox, ReleasedGame, ShotFilter, SportsGameUpdate, SportsSource } from "../lib/live-sports"
 import type { SportView } from "../lib/theatre"
 import { TeamLogo } from "./sports-broadcast"
 import { BasketballCourt } from "./sports-basketball"
@@ -28,20 +28,21 @@ function TeamScore({ update, side }: { update: SportsGameUpdate; side: "away" | 
   )
 }
 
-function GameClock({ update }: { update: SportsGameUpdate }) {
+function GameClock({ update, source }: { update: SportsGameUpdate; source: SportsSource }) {
+  const showClock = source !== "live" || update.game.league !== "NBA"
   return (
-    <div className={styles.clock} aria-label="Game clock">
+    <div className={styles.clock} aria-label="Game status">
       <span>{update.status === "final" ? "Final" : update.status === "upcoming" ? "Upcoming" : update.period ?? "In progress"}</span>
-      {update.status === "active" && update.clock && <strong>{update.clock}</strong>}
+      {showClock && update.status === "active" && update.clock && <strong data-game-clock="">{update.clock}</strong>}
     </div>
   )
 }
 
-function LiveScoreboard({ update }: { update: SportsGameUpdate }) {
+function LiveScoreboard({ update, source }: { update: SportsGameUpdate; source: SportsSource }) {
   return (
     <div className={styles.scoreboard} aria-label="Selected matchup">
       <TeamScore update={update} side="away" />
-      <GameClock update={update} />
+      <GameClock update={update} source={source} />
       <TeamScore update={update} side="home" />
     </div>
   )
@@ -67,6 +68,74 @@ function Stats({ update }: { update: SportsGameUpdate }) {
         <h3>Player leaders</h3>
         <ul>{leaders.slice(0, 4).map((leader, index) => <li key={index}>{leader}</li>)}</ul>
       </section>}
+    </div>
+  )
+}
+
+const shotSides = ["away", "home"] as const
+const missing = "–"
+
+function madeAttempted(made: number | null, attempted: number | null) {
+  return made === null && attempted === null ? missing : `${made ?? missing}/${attempted ?? missing}`
+}
+
+function PlayerLeaders({ team, box }: { team: SportsGameUpdate["game"]["home"]; box: NbaTeamBox }) {
+  const leaders = [...box.players].sort((a, b) => (b.points ?? -1) - (a.points ?? -1)).slice(0, 3)
+  return (
+    <div className={styles.playerGroup} style={{ "--nba-team": team.accent } as CSSProperties}>
+      <h3><TeamLogo team={team} alternate />{team.fullName}</h3>
+      <table className={styles.playerTable} aria-label={`${team.fullName} scoring leaders`}>
+        <thead><tr>
+          <th scope="col">Player</th>
+          <th scope="col"><abbr title="Points">PTS</abbr></th>
+          <th scope="col"><abbr title="Rebounds">REB</abbr></th>
+          <th scope="col"><abbr title="Assists">AST</abbr></th>
+          <th scope="col"><abbr title="Field goals made and attempted">FGM/A</abbr></th>
+        </tr></thead>
+        <tbody>
+          {leaders.map(player => <tr key={player.id} data-nba-player-id={player.id}>
+            <th scope="row">{player.name}</th>
+            <td data-player-stat="points">{player.points ?? missing}</td>
+            <td data-player-stat="rebounds">{player.rebounds ?? missing}</td>
+            <td data-player-stat="assists">{player.assists ?? missing}</td>
+            <td data-player-stat="field-goals">{madeAttempted(player.fieldGoalsMade, player.fieldGoalsAttempted)}</td>
+          </tr>)}
+          {!leaders.length && <tr><td colSpan={5}>Player statistics unavailable</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function NbaTeamTotals({ game, box }: { game: SportsGameUpdate["game"]; box: NbaBox }) {
+  return (
+    <table className={styles.totalsTable} aria-label="Team totals">
+      <thead><tr><th scope="col">Team totals</th>
+        {shotSides.map(side => <th key={side} scope="col">{game[side].code}</th>)}
+      </tr></thead>
+      <tbody>
+        <tr data-team-stat="threes">
+          <th scope="row">Three-pointers</th>
+          {shotSides.map(side => <td key={side}>{madeAttempted(box[side].threesMade, box[side].threesAttempted)}</td>)}
+        </tr>
+        <tr data-team-stat="rebounds">
+          <th scope="row">Rebounds</th>
+          {shotSides.map(side => <td key={side}>{box[side].rebounds ?? missing}</td>)}
+        </tr>
+        <tr data-team-stat="turnovers">
+          <th scope="row">Turnovers</th>
+          {shotSides.map(side => <td key={side}>{box[side].turnovers ?? missing}</td>)}
+        </tr>
+      </tbody>
+    </table>
+  )
+}
+
+function NbaPlayers({ game, box }: { game: SportsGameUpdate["game"]; box: NbaBox }) {
+  return (
+    <div className={styles.nbaStats} aria-label="NBA player and team performance">
+      {shotSides.map(side => <PlayerLeaders key={side} team={game[side]} box={box[side]} />)}
+      <NbaTeamTotals game={game} box={box} />
     </div>
   )
 }
@@ -132,52 +201,97 @@ function LiveFootball({ update, releasedAt, now }: { update: SportsGameUpdate; r
   )
 }
 
-function Shot({ shot, recent }: { shot: ConfirmedShot; recent: boolean }) {
+function shotDescription(shot: ConfirmedShot, game: SportsGameUpdate["game"]) {
+  const shooter = shot.playerName ?? game[shot.side].code
+  return `${shooter} · ${shot.made ? "Made" : "Missed"} ${shot.points}-pointer`
+}
+
+function Shot({ shot, recent, game }: { shot: ConfirmedShot; recent: boolean; game: SportsGameUpdate["game"] }) {
   const x = shot.x * .94
   const y = shot.y * .5
+  const miss = `M${x - .75} ${y - .75}l1.5 1.5m0 -1.5-1.5 1.5`
   return (
-    <g data-shot-id={shot.id} data-shot-made={shot.made} data-shot-side={shot.side} data-shot-recent={recent} className={styles.shot}>
-      <title>{`${shot.side === "home" ? "Home" : "Away"} ${shot.made ? "made" : "missed"} ${shot.points}-point shot`}</title>
-      {shot.made ? <circle cx={x} cy={y} r=".82" /> : <path d={`M${x - .75} ${y - .75}l1.5 1.5m0 -1.5-1.5 1.5`} />}
+    <g
+      data-shot-id={shot.id}
+      data-shot-player-id={shot.playerId}
+      data-shot-made={shot.made}
+      data-shot-points={shot.points}
+      data-shot-side={shot.side}
+      data-shot-recent={recent}
+      data-shot-x={shot.x}
+      data-shot-y={shot.y}
+      className={styles.shot}
+      style={{ "--shot-color": game[shot.side].accent } as CSSProperties}
+    >
+      <title>{shotDescription(shot, game)}</title>
+      {shot.made ? <circle cx={x} cy={y} r=".82" /> : <>
+        <path className={styles.missedOutline} d={miss} />
+        <path className={styles.missedMark} d={miss} />
+      </>}
       {recent && <circle cx={x} cy={y} r="1.7" className={styles.lastShot} />}
     </g>
   )
 }
 
-function LiveBasketball({ update, released, now }: { update: SportsGameUpdate; released: ReleasedGame; now: number }) {
-  const shots = Array.from(new Map((update.shots ?? [])
-    .filter(shot => Number.isFinite(shot.x) && Number.isFinite(shot.y) && shot.x >= 0 && shot.x <= 100 && shot.y >= 0 && shot.y <= 100)
-    .map(shot => [shot.id, shot])).values())
-  const latestId = shots.at(-1)?.id
-  const [highlight, setHighlight] = useState<string>()
-  useEffect(() => {
-    const timely = released.releasedAt !== null && now - released.releasedAt < 3200
-    if (timely && !update.correction) setHighlight(latestId)
-    const timeout = window.setTimeout(() => setHighlight(undefined), 3000)
-    return () => window.clearTimeout(timeout)
-    // A score update without a new shot leaves the current highlight unchanged.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [latestId])
+function LiveBasketball({ update, released, now, filter }: {
+  update: SportsGameUpdate; released: ReleasedGame; now: number; filter: ShotFilter
+}) {
+  const { game, nbaBox } = update
+  const shots = useMemo(() => Array.from(new Map((update.shots ?? [])
+    .filter(shot => (shot.points === 2 || shot.points === 3) && Number.isFinite(shot.x) && Number.isFinite(shot.y)
+      && shot.x >= 0 && shot.x <= 100 && shot.y >= 0 && shot.y <= 100)
+    .map(shot => [shot.id, shot])).values()), [update.shots])
+
+  const observed = useRef(new Set(shots.map(shot => shot.id)))
+  const hasShotFeed = useRef(update.shots !== undefined)
+  const [highlight, setHighlight] = useState<{ id: string; until: number }>()
+  const markNewest = useEffectEvent(() => {
+    const latest = shots.at(-1)
+    const mayHighlight = hasShotFeed.current && latest && !observed.current.has(latest.id)
+    for (const shot of shots) observed.current.add(shot.id)
+    hasShotFeed.current ||= update.shots !== undefined
+    const until = released.releasedAt === null ? 0 : released.releasedAt + 3200
+    if (mayHighlight && !update.correction && now < until) setHighlight({ id: latest.id, until })
+  })
+  useEffect(() => markNewest(), [shots])
+
+  const filtered = filter === "all" ? shots : shots.filter(shot => filter === shot.side || (shot.playerId && filter === `player:${shot.playerId}`))
+  const recent = !update.correction && highlight && now < highlight.until ? filtered.find(shot => shot.id === highlight.id) : undefined
+  const playerName = nbaBox && [...nbaBox.away.players, ...nbaBox.home.players].find(player => filter === `player:${player.id}`)?.name
+  const filterName = filter === "away" || filter === "home" ? game[filter].code
+    : playerName ?? filtered[0]?.playerName ?? "Selected player"
 
   return (
     <div className={styles.hoops}>
-      <figure className={styles.court}>
-        <BasketballCourt game={update.game} role="img" aria-label="Basketball shot chart">
-          {shots.map(shot => <Shot key={shot.id} shot={shot} recent={shot.id === highlight && !update.correction} />)}
+      <figure className={styles.court} data-shot-filter={filter} data-shot-correction={!!update.correction}>
+        <BasketballCourt game={game} role="img" aria-label="Basketball shot chart">
+          {filtered.map(shot => <Shot key={shot.id} shot={shot} recent={shot.id === recent?.id} game={game} />)}
         </BasketballCourt>
+        {!!recent && <p className={styles.highlight} data-shot-highlight="">{shotDescription(recent, game)}</p>}
         <figcaption className={styles.fieldCaption}>
-          {shots.length ? <span>● Made · × Missed</span> : <strong>Shot coordinates unavailable</strong>}
+          {shots.length ? <>
+            {filtered.length ? <>
+              <span>● Made · × Missed</span>
+              {shotSides.map(side => (
+                <span key={side} className={styles.shotKey} style={{ "--shot-color": game[side].accent } as CSSProperties}>{game[side].code}</span>
+              ))}
+              {filter !== "all" && <strong>{filterName}</strong>}
+            </> : <strong>No shot locations for {filterName}</strong>}
+          </> : <strong>Shot coordinates unavailable</strong>}
         </figcaption>
       </figure>
       <div className={styles.hoopsData}>
         <Margin released={released} />
-        {!shots.length && (!!update.stats?.length || !!update.leaders?.length) && <Stats update={update} />}
+        {!shots.length && (nbaBox ? <NbaTeamTotals game={game} box={nbaBox} />
+          : (!!update.stats?.length || !!update.leaders?.length) && <Stats update={update} />)}
       </div>
     </div>
   )
 }
 
-export function SportsLiveView({ released, view, source, now }: { released: ReleasedGame; view: SportView; source: SportsSource; now: number }) {
+export function SportsLiveView({ released, view, source, now, shotFilter = "all" }: {
+  released: ReleasedGame; view: SportView; source: SportsSource; now: number; shotFilter?: ShotFilter
+}) {
   const { game, update, stale } = released
   if (!update) return (
     <section className={styles.sync} aria-label="Syncing to broadcast">
@@ -191,16 +305,20 @@ export function SportsLiveView({ released, view, source, now }: { released: Rele
 
   const final = update.status === "final"
   const wide = view === "visual" && !final
+  const nbaStats = game.league === "NBA" && view === "stats"
   return (
-    <section className={styles.live} data-live-layout={wide ? "visual" : view} data-live-postgame={final ? "" : undefined} aria-label={`${game.away.fullName} at ${game.home.fullName}`}>
+    <section className={styles.live} data-live-layout={wide ? "visual" : nbaStats && update.nbaBox ? "nba-stats" : view} data-live-postgame={final ? "" : undefined} aria-label={`${game.away.fullName} at ${game.home.fullName}`}>
       <header className={styles.header}><h2>{final ? "Game summary" : game.league}</h2><FeedLabel source={source} stale={stale} /></header>
       {wide && (game.sport === "football"
         ? <LiveFootball update={update} releasedAt={released.releasedAt} now={now} />
-        : <LiveBasketball update={update} released={released} now={now} />)}
-      <LiveScoreboard update={update} />
-      {(view === "stats" || final) && <Stats update={update} />}
-      {final && game.sport === "basketball" && <Margin released={released} />}
-      {!wide && update.play && <p className={styles.play}>{update.play}</p>}
+        : <LiveBasketball update={update} released={released} now={now} filter={shotFilter} />)}
+      <LiveScoreboard update={update} source={source} />
+      {nbaStats && !update.nbaBox && <p className={styles.unavailable}>Player statistics unavailable</p>}
+      {(view === "stats" || final) && (nbaStats && update.nbaBox ? <NbaPlayers game={game} box={update.nbaBox} />
+        : final && game.league === "NBA" && update.nbaBox ? <NbaTeamTotals game={game} box={update.nbaBox} />
+        : (!nbaStats || !!update.stats?.length || !!update.leaders?.length) && <Stats update={update} />)}
+      {final && game.sport === "basketball" && !nbaStats && <Margin released={released} />}
+      {!wide && !(nbaStats && update.nbaBox) && update.play && <p className={styles.play}>{update.play}</p>}
     </section>
   )
 }

@@ -23,8 +23,12 @@ export function normalizeFootballPosition(position) {
 export function normalizeConfirmedShot(id, shot) {
   if (!shot || !coordinate(shot.x) || !coordinate(shot.y) || !validSide(shot.side) ||
     typeof shot.made !== 'boolean' || ![1, 2, 3].includes(shot.points)) return undefined;
-  const { x, y, side, made, points } = shot;
-  return { id, x, y, side, made, points };
+  const { x, y, side, made, points, playerId, playerName } = shot;
+  return {
+    id, x, y, side, made, points,
+    ...(typeof playerId === 'string' && playerId.trim() ? { playerId: playerId.trim() } : {}),
+    ...(typeof playerName === 'string' && playerName.trim() ? { playerName: playerName.trim() } : {}),
+  };
 }
 
 function createEventStore(normalize) {

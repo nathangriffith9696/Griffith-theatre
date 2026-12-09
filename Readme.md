@@ -67,3 +67,5 @@ The custom Node server accepts commands, validates updates, and sends authoritat
 6. Open `/preview` or the individual display routes. If the watched game shows **Syncing to broadcast**, wait for a sufficiently old observation. The delayed final remains available on the selected matchup after the game leaves the picker.
 
 **Developer Replay** uses labeled local fixtures. Use play, pause, next play and the speed selector to exercise field position, shot charts, and delayed results without a key. Replay speed changes when observations arrive. Spoiler delay still uses real elapsed time from receipt.
+
+The Live NBA displays show the score and period without a running clock. The free Games feed supplies scoring splits and an observed scoring-margin chart. Individual player stats and shot locations can be explored with the **Celtics at Cavaliers** Developer Replay fixture. Use **Shot chart filter** on the remote to show both teams, one team, or a player when their details are available.

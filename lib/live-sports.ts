@@ -11,7 +11,17 @@ export type FootballPosition = {
   possession: 'away' | 'home'; yard: number; direction: 1 | -1
   down: number; distance: number; goalToGo: boolean; drive?: number[]
 }
-export type ConfirmedShot = { id: string; x: number; y: number; side: 'away' | 'home'; made: boolean; points: number }
+export type ShotFilter = 'all' | 'away' | 'home' | `player:${string}`
+export type ConfirmedShot = { id: string; x: number; y: number; side: 'away' | 'home'; made: boolean; points: number; playerId?: string; playerName?: string }
+export type NbaPlayerLine = {
+  id: string; name: string; points: number | null; rebounds: number | null; assists: number | null
+  fieldGoalsMade: number | null; fieldGoalsAttempted: number | null
+}
+export type NbaTeamBox = {
+  players: NbaPlayerLine[]
+  threesMade: number | null; threesAttempted: number | null; rebounds: number | null; turnovers: number | null
+}
+export type NbaBox = Record<'away' | 'home', NbaTeamBox>
 export type SportsGameUpdate = {
   game: Game
   status: GameStatus
@@ -24,6 +34,7 @@ export type SportsGameUpdate = {
   leaders?: string[]
   football?: FootballPosition
   shots?: ConfirmedShot[]
+  nbaBox?: NbaBox
   event?: 'touchdown' | 'field-goal' | 'turnover'
   correction?: boolean
 }

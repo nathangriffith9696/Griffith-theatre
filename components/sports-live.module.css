@@ -236,7 +236,7 @@
 
 .hoops {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   gap: 1%;
@@ -291,13 +291,13 @@
 .margin svg circle { fill: var(--sport-accent); }
 
 .shot {
-  fill: #fffbd7;
+  fill: var(--shot-color);
   stroke: #121318;
   stroke-width: .23;
 }
 
-.shot[data-shot-side="home"] { fill: #ffc03c; }
-.shot path { fill: none; stroke: #201b19; stroke-width: .48; }
+.shot .missedOutline { fill: none; stroke: #131318; stroke-width: .72; stroke-linecap: round; }
+.shot .missedMark { fill: none; stroke: var(--shot-color); stroke-width: .39; stroke-linecap: round; }
 .lastShot { fill: none; stroke: #fff; stroke-width: .28; animation: shotPulse 900ms ease-in-out 3; }
 
 @keyframes shotPulse {
@@ -311,4 +311,144 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lastShot { animation: none; }
+}
+
+.live[data-live-layout="nba-stats"] {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  align-content: stretch;
+  gap: clamp(.25rem, 1.4cqh, 1.4rem);
+  padding: 3.8% 5%;
+}
+
+.live[data-live-layout="nba-stats"] .team img {
+  max-width: 15cqi;
+  height: 8cqh;
+}
+
+.live[data-live-layout="nba-stats"] .team strong {
+  font-size: 1.65em;
+}
+
+.nbaStats {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr);
+  gap: clamp(.25rem, 1.4cqh, 1.5rem);
+  min-width: 0;
+  min-height: 0;
+}
+
+.playerGroup {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: #141419d0;
+}
+
+.playerGroup h3 {
+  display: flex;
+  align-items: center;
+  gap: .45em;
+  padding: .24em .45em;
+  border-inline-start: .18em solid var(--nba-team);
+  background: #ffffff10;
+  text-align: start;
+  font-size: clamp(.65rem, 3.75cqmin, 2.6rem);
+  font-weight: 850;
+  line-height: 1;
+}
+
+.playerGroup h3 img {
+  width: 1.32em;
+  height: 1.32em;
+  object-fit: contain;
+  flex: none;
+}
+
+.playerTable, .totalsTable {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: clamp(.53rem, 3.1cqmin, 2.1rem);
+  line-height: 1.03;
+}
+
+.playerTable thead, .totalsTable thead {
+  color: #d3d0d6;
+  font-size: .82em;
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.playerTable th, .playerTable td, .totalsTable th, .totalsTable td {
+  padding: .28em .13em;
+  border-bottom: 1px solid #ffffff24;
+  overflow-wrap: anywhere;
+}
+
+.playerTable tbody td, .totalsTable tbody td {
+  font-weight: 750;
+}
+
+.playerTable th:first-child, .totalsTable th:first-child {
+  padding-inline-start: .45em;
+  text-align: start;
+}
+
+.playerTable thead th:first-child { width: 46%; }
+.playerTable thead th:last-child { width: 19%; }
+.playerTable abbr { text-decoration: none; }
+.totalsTable thead th:first-child { width: 50%; }
+.totalsTable tbody { background: #141419b8; }
+.totalsTable tbody th { font-weight: 650; }
+.hoopsData .totalsTable { font-size: clamp(.55rem, 1.95cqmin, 1.35rem); }
+
+.court { position: relative; }
+
+.shotKey {
+  display: inline-flex;
+  align-items: center;
+  gap: .3em;
+}
+
+.shotKey::before {
+  content: "";
+  width: .7em;
+  height: .7em;
+  border-radius: 50%;
+  border: 1px solid #ffffff40;
+  background: var(--shot-color);
+}
+
+.highlight {
+  position: absolute;
+  inset: auto max(.25rem, 2%) max(1.7em, 9%) auto;
+  max-width: 95%;
+  margin: 0;
+  padding: .28em .6em;
+  border-inline-start: .16em solid var(--sport-accent);
+  color: #fff;
+  background: #131316eb;
+  font-size: clamp(.6rem, 2.55cqmin, 1.75rem);
+  font-weight: 800;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+@container (orientation: landscape) {
+  .live[data-live-layout="nba-stats"] {
+    padding: 2% 3%;
+  }
+
+  .nbaStats {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr);
+    column-gap: 2%;
+  }
+
+  .nbaStats > .totalsTable {
+    grid-column: 1 / -1;
+  }
 }

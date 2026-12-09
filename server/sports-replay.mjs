@@ -43,11 +43,19 @@ const cleTurnover = play(5, 0, 'Cleveland intercepts the pass near midfield', br
 });
 const clePenalty = play(6, 0, 'Holding penalty. Cleveland faces first and 20', brownsPosition(54, 1, 20, false), { driveId: 'cle-drive-3' });
 
-const earlyShot = shot(1, { side: 'home', made: true, points: 2 });
-const madeThree = shot(2, { x: 13, y: 8, side: 'home', made: true, points: 3 });
-const missedShot = shot(3, { x: 82, y: 61, side: 'away', made: false, points: 2 });
-const correctedThree = shot(2, { x: 15, y: 14, side: 'home', made: true, points: 2 }, 1);
-const madeTwo = shot(4, { x: 90, y: 44, side: 'away', made: true, points: 2 });
+const mitchell = { id: 'replay-mitchell', name: 'Donovan Mitchell' };
+const mobley = { id: 'replay-mobley', name: 'Evan Mobley' };
+const tatum = { id: 'replay-tatum', name: 'Jayson Tatum' };
+const white = { id: 'replay-white', name: 'Derrick White' };
+const shooter = ({ id, name }) => ({ playerId: id, playerName: name });
+
+const earlyShot = shot(1, { ...shooter(mobley), side: 'home', made: true, points: 2 });
+const madeThree = shot(2, { ...shooter(mitchell), x: 13, y: 8, side: 'home', made: true, points: 3 });
+const missedShot = shot(3, { ...shooter(tatum), x: 82, y: 61, side: 'away', made: false, points: 2 });
+const correctedThree = shot(2, { ...shooter(mitchell), x: 15, y: 14, side: 'home', made: true, points: 2 }, 1);
+const madeTwo = shot(4, { ...shooter(white), x: 90, y: 44, side: 'away', made: true, points: 2 });
+const overturnedTwo = { ...madeTwo, revision: 1, voided: true };
+const unlocatedTwo = shot(5, { ...shooter(mobley), side: 'home', made: true, points: 2 });
 
 const stats = (records) => records.map(([label, away, home]) => ({ label, away, home }));
 const brownsStats = [
@@ -55,38 +63,77 @@ const brownsStats = [
   ['First downs', 14, 15], ['Turnovers', 1, 0], ['Third-down efficiency', '4/10', '5/11'],
   ['Time of possession', '19:24', '21:03'],
 ];
-const cavaliersStats = [
-  ['Field goal percentage', '43.2%', '47.5%'], ['Three-point percentage', '36.0%', '38.1%'],
-  ['Free throw percentage', '75%', '80%'], ['Rebounds', 20, 22], ['Assists', 11, 13],
-];
-const cavaliersLeaders = ['BOS · Jayson Tatum · 14 points', 'CLE · Donovan Mitchell · 16 points'];
+function player(person, points, rebounds, assists, fieldGoalsMade, fieldGoalsAttempted) {
+  return { ...person, points, rebounds, assists, fieldGoalsMade, fieldGoalsAttempted };
+}
+
+function cavaliersUpdate(period, clock, awayScore, homeScore, shots, {
+  mitchellBasket = 0, missed = false, whiteBasket = false, mobleyBasket = false, play,
+} = {}) {
+  const mitchellMadeThree = mitchellBasket === 3;
+  const nbaBox = {
+    away: {
+      players: [
+        player(tatum, 14, 6, 3, 5, missed ? 11 : 10),
+        player({ id: 'replay-brown', name: 'Jaylen Brown' }, 12, 4, 2, 5, 9),
+        player(white, whiteBasket ? 11 : 9, 2, 3, whiteBasket ? 5 : 4, whiteBasket ? 10 : 9),
+      ],
+      threesMade: 9, threesAttempted: 25, rebounds: 20, turnovers: 6,
+    },
+    home: {
+      players: [
+        player(mitchell, 16 + mitchellBasket, 2, 4, mitchellBasket ? 7 : 6, mitchellBasket ? 12 : 11),
+        player(mobley, mobleyBasket ? 16 : 14, 7, 2, mobleyBasket ? 7 : 6, mobleyBasket ? 10 : 9),
+        player({ id: 'replay-garland', name: 'Darius Garland' }, 10, null, 5, 4, 8),
+      ],
+      threesMade: mitchellMadeThree ? 9 : 8, threesAttempted: mitchellMadeThree ? 22 : 21, rebounds: 22, turnovers: 5,
+    },
+  };
+  return update(cavaliers, period, clock, awayScore, homeScore, {
+    ...shotEvents(shots),
+    ...(play ? { play } : {}),
+    nbaBox,
+    stats: stats([
+      ['Three-point shooting', '9/25', `${nbaBox.home.threesMade}/${nbaBox.home.threesAttempted}`],
+      ['Rebounds', 20, 22], ['Turnovers', 6, 5],
+    ]),
+  });
+}
 
 export const replayFrames = [
   frame(0,
     update(browns, 'Q3', '4:55', 14, 10, { ...footballEvents([cleSetup]), stats: stats(brownsStats) }),
     update(ravens, 'Q3', '6:41', 17, 20, { play: 'Baltimore has the ball in the red zone' }),
-    update(cavaliers, 'Halftime', null, 51, 49, { ...shotEvents([earlyShot]), stats: stats(cavaliersStats), leaders: cavaliersLeaders }),
+    cavaliersUpdate('Halftime', null, 51, 49, [earlyShot]),
     update(knicks, 'OT', '3:10', 109, 109),
     update(packers, 'Q2', '2:04', 17, 21)),
   frame(10_000,
     update(browns, 'Q3', '4:42', 14, 17, { ...footballEvents([cleTouchdown]), stats: stats(brownsStats) }),
     update(ravens, 'Q3', '6:21', 17, 27, { play: 'Baltimore touchdown' }),
-    update(cavaliers, 'Q3', '11:07', 51, 52, { ...shotEvents([madeThree]), stats: stats(cavaliersStats), leaders: cavaliersLeaders })),
+    cavaliersUpdate('Q3', '11:07', 51, 52, [madeThree], { mitchellBasket: 3 })),
   frame(20_000,
     update(browns, 'Q3', '4:42', 14, 17, { ...footballEvents([cleTouchdown]), stats: stats(brownsStats) }),
-    update(cavaliers, 'Q3', '10:53', 51, 52, { ...shotEvents([madeThree, missedShot]), stats: stats(cavaliersStats), leaders: cavaliersLeaders }),
+    cavaliersUpdate('Q3', '10:53', 51, 52, [madeThree, missedShot], { mitchellBasket: 3, missed: true }),
     update(knicks, 'OT', '2:46', 111, 109)),
   frame(30_000,
     update(browns, 'Q3', '4:42', 14, 10, { ...footballEvents([cleCorrection]), stats: stats(brownsStats) }),
-    update(cavaliers, 'Q3', '10:42', 51, 51, { ...shotEvents([correctedThree]), stats: stats(cavaliersStats), leaders: cavaliersLeaders }),
+    cavaliersUpdate('Q3', '10:42', 51, 51, [correctedThree], {
+      mitchellBasket: 2, missed: true, play: 'Review changes Donovan Mitchell’s three to a two.',
+    }),
     update(ravens, 'Q3', '5:04', 17, 27)),
   frame(40_000,
     update(browns, 'Q3', '4:18', 14, 13, { ...footballEvents([cleFieldGoal]), stats: stats(brownsStats) }),
-    update(cavaliers, 'Q3', '10:33', 53, 51, { ...shotEvents([madeTwo]), stats: stats(cavaliersStats), leaders: cavaliersLeaders })),
+    cavaliersUpdate('Q3', '10:33', 53, 51, [madeTwo], { mitchellBasket: 2, missed: true, whiteBasket: true })),
   frame(50_000,
-    update(browns, 'Q4', '11:05', 14, 13, { ...footballEvents([cinDrive, cleTurnover]), stats: stats(brownsStats) })),
+    update(browns, 'Q4', '11:05', 14, 13, { ...footballEvents([cinDrive, cleTurnover]), stats: stats(brownsStats) }),
+    cavaliersUpdate('Q3', '10:33', 51, 51, [overturnedTwo], {
+      mitchellBasket: 2, missed: true, play: 'Derrick White’s basket is overturned on review.',
+    })),
   frame(55_000,
-    update(browns, 'Q4', '10:48', 14, 13, { ...footballEvents([clePenalty]), stats: stats(brownsStats) })),
+    update(browns, 'Q4', '10:48', 14, 13, { ...footballEvents([clePenalty]), stats: stats(brownsStats) }),
+    cavaliersUpdate('Q3', '10:13', 51, 53, [unlocatedTwo], {
+      mitchellBasket: 2, missed: true, mobleyBasket: true, play: 'Evan Mobley makes a two-point shot.',
+    })),
   frame(60_000,
     update(browns, 'Final', '0:00', 14, 13, {
       play: 'Cincinnati holds on after a late Cleveland field-goal attempt falls short.',
