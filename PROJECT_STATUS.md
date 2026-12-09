@@ -35,7 +35,7 @@ The server timestamps confirmed observations on receipt and releases only eligib
 
 The two college offerings total $19.98/month. Neither was enabled. The provider terms describe personal use and storage of lawfully obtained data. The replay implementation currently uses local fixtures. [BALLDONTLIE terms](https://www.balldontlie.io/terms)
 
-The server environment here has no `BALLDONTLIE_API_KEY`. Live behavior is verified through deterministic fixtures and mocked provider responses. Production Chromium verified the Browns/Ravens replay with a full 45-second hold, a table refresh, reconnect, and a delayed final. An actual in-progress game and physical phone-to-TV broadcast alignment still need acceptance testing. Setup and the next-game checklist are in [Readme.md](Readme.md).
+The preview was verified with fixtures. For an actual live game, save a free BALLDONTLIE key under **Settings → Live sports API key**, or configure `BALLDONTLIE_API_KEY` on the host. Live behavior is verified through deterministic fixtures and mocked provider responses. Production Chromium verified the Browns/Ravens replay with a full 45-second hold, a table refresh, reconnect, and a delayed final. An actual in-progress game and physical phone-to-TV broadcast alignment still need acceptance testing. Setup and the next-game checklist are in [Readme.md](Readme.md).
 
 ## Provider and hardware work
 

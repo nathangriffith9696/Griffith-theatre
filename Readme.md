@@ -60,8 +60,8 @@ The custom Node server accepts commands, validates updates, and sends authoritat
 ## Live Game Day setup
 
 1. Create a free BALLDONTLIE account and copy its API key from the account dashboard. The NFL and NBA Games endpoints are available on the free plan. Do not activate a trial or paid tier for this setup.
-2. In the repository root on the theatre host, create `.env.local` and add `BALLDONTLIE_API_KEY=your_key_here`. Keep this file on the host. Git ignores it, and the browser never receives the key.
-3. Run `npm run build`, then start the production server with `node --env-file=.env.local server.mjs --production`. Run `npm start` for a credential-free installation using the Simulation and Developer Replay sources.
+2. Start the production server with `npm start`, then open `/settings` and enter the key under **Live sports API key**. Select **Save API key**. The key takes effect without a restart.
+3. The key is stored on that theatre host in its local data directory. Settings only shows the key source. An existing `BALLDONTLIE_API_KEY` environment variable works as a fallback when there is no saved key.
 4. Open `/remote` on the phone and choose **Game Day → Live**. Pick a game under **Matchup** in Follow Game. In Custom Mode, set **Main TV matchup** and assign each display independently.
 5. Set **Broadcast delay** between 0 and 180 seconds using the same broadcast you watch on the main TV. The watched game displays the newest observation received at least that many seconds earlier. Other matchups update as soon as the server receives them. Polling cadence and upstream feed latency also affect the match with your TV.
 6. Open `/preview` or the individual display routes. If the watched game shows **Syncing to broadcast**, wait for a sufficiently old observation. The delayed final remains available on the selected matchup after the game leaves the picker.

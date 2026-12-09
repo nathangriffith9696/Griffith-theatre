@@ -4,7 +4,7 @@ import next from 'next';
 import { Server } from 'socket.io';
 import { createController } from './server/controller.mjs';
 import { createMediaHandler, requestHasLocalOrigin } from './server/media.mjs';
-import { createLiveSportsProvider } from './server/live-sports-provider.mjs';
+import { createSportsCredentials } from './server/sports-credentials.mjs';
 import { openStore } from './server/store.mjs';
 
 const dev = !process.argv.includes('--production');
@@ -20,7 +20,7 @@ const handleNext = app.getRequestHandler();
 const store = openStore(dataDirectory);
 const server = createServer(async (request, response) => {
   try {
-    if (await handleMedia(request, response)) return;
+    if (await credentials.handle(request, response) || await handleMedia(request, response)) return;
     await handleNext(request, response);
   } catch (error) {
     console.error('HTTP request failed', error.code ?? error.name);
@@ -35,9 +35,8 @@ const io = new Server(server, {
   maxHttpBufferSize: 32 * 1024,
   allowRequest: (request, accept) => accept(null, requestHasLocalOrigin(request)),
 });
-const providerKey = process.env.BALLDONTLIE_API_KEY?.trim();
-const liveProvider = providerKey ? createLiveSportsProvider({ key: providerKey }) : undefined;
-const controller = createController(store, (packet) => io.emit('state', packet), process.env.THEATRE_TIME_ZONE, { liveProvider });
+const credentials = createSportsCredentials(dataDirectory, process.env.BALLDONTLIE_API_KEY, () => controller.refreshLiveProvider());
+const controller = createController(store, (packet) => io.emit('state', packet), process.env.THEATRE_TIME_ZONE, { liveProvider: credentials.provider });
 const handleMedia = createMediaHandler(store, controller.refreshMedia);
 
 io.on('connection', (socket) => {

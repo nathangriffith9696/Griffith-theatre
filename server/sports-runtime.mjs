@@ -29,14 +29,27 @@ export function createSportsRuntime(provider, publish, clock = Date.now) {
     replaySpeed = 1;
     if (source === 'replay') advanceReplay(now);
     if (source === 'live') {
-      const status = provider ? 'loading' : 'unconfigured';
-      for (const league of ['NFL', 'NBA']) history.markLeague(league, status);
+      markLiveAvailability();
     }
     clearInterval(timer);
     if (source === 'live' || source === 'replay') {
       timer = setInterval(tick, 250);
       timer.unref();
     }
+  }
+
+  function markLiveAvailability() {
+    const configured = provider && (provider.configured?.() ?? true);
+    const status = configured ? 'loading' : 'unconfigured';
+    for (const league of ['NFL', 'NBA']) history.markLeague(league, status);
+  }
+
+  function providerChanged() {
+    if (activeSource !== 'live') return;
+    generation++;
+    lastPoll = -Infinity;
+    markLiveAvailability();
+    tick();
   }
 
   function advanceReplay(now) {
@@ -111,7 +124,7 @@ export function createSportsRuntime(provider, publish, clock = Date.now) {
   }
 
   return {
-    setSource, project, replay,
+    setSource, project, replay, providerChanged,
     replaySettings: () => ({ playing: replayPlaying, speed: replaySpeed }),
     close: () => setSource(undefined, clock()),
   };

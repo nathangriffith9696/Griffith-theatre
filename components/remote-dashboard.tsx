@@ -9,6 +9,7 @@ import { modes, screens, type Command, type Mode, type Presentation, type Rotati
 import { DelayField, ModeControls, screenLabels } from './remote-controls'
 import { RemoteIcon, type RemoteIconName } from './remote-icons'
 import { useTheatre } from './theatre-provider'
+import { SportsKeySettings } from './sports-key-settings'
 import styles from './remote.module.css'
 
 const modeInfo: Record<Mode, { label: string; caption: string; summary: string }> = {
@@ -193,6 +194,7 @@ export function RemoteDashboard({ page }: { page: 'remote' | 'settings' }) {
           </div></Section>
         </div>
         <SportsBrandingSettings settings={state.settings} dispatch={dispatch} disabled={disabled} />
+        <Section title="Live sports API key" icon="sports"><SportsKeySettings /></Section>
       </div>}
       <footer className={styles.footer}>Griffith Theatre · Local control</footer>
     </main>

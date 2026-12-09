@@ -300,7 +300,7 @@ export function createController(store, onState, timeZone = 'America/New_York', 
           next.mode = command.mode;
           if (next.mode === 'sports') {
             next.sports = initialState(now).sports;
-            if (liveProvider) next.sports.source = 'live';
+            if (liveProvider && (liveProvider.configured?.() ?? true)) next.sports.source = 'live';
           }
           if (next.mode === 'events' && (!next.events.targetAt || next.events.targetAt <= now)) {
             next.events = { targetAt: nextNewYear(now, timeZone), test: false };
@@ -380,5 +380,5 @@ export function createController(store, onState, timeZone = 'America/New_York', 
 
   state.ambient.items = store.listMedia().map(mediaItem);
   state.ambient.albums = [...new Set([...state.ambient.albums, ...state.ambient.items.map((item) => item.album)])];
-  return { snapshot, handle, refreshMedia, close: () => { clearTimeout(musicTimer); runtime.close(); } };
+  return { snapshot, handle, refreshMedia, refreshLiveProvider: runtime.providerChanged, close: () => { clearTimeout(musicTimer); runtime.close(); } };
 }
