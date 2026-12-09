@@ -185,6 +185,12 @@ test('the production server connects remotes, TVs, and persistent local storage'
       ({ sports }) => !sports.follow && sports.assignments.right.gameId === 'bos-cle');
     assert.equal(custom.sports.assignments.left.gameId, null);
     assert.equal(custom.sports.assignments.right.view, 'visual');
+    await Promise.all([
+      send(socket, { type: 'sports', assignment: { screen: 'right', view: 'league' } }),
+      send(socket, { type: 'sports', assignment: { screen: 'right', gameId: 'cin-cle' } }),
+    ]).then((results) => results.forEach((result) => assert.equal(result.ok, true)));
+    const refreshed = await socket.timeout(5000).emitWithAck('snapshot');
+    assert.deepEqual(refreshed.state.sports.assignments.right, { gameId: 'cin-cle', view: 'league' });
     await update(socket, { type: 'mode', mode: 'off' }, ({ mode }) => mode === 'off');
     const reopened = await update(socket, { type: 'mode', mode: 'sports' }, ({ mode }) => mode === 'sports');
     assert.equal(reopened.sports.gameId, null);

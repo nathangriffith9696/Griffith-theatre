@@ -34,7 +34,7 @@ export type Packet = { state: TheatreState; serverNow: number }
 export type Command =
   | { type: 'mode'; mode: Mode }
   | { type: 'settings'; rotation?: { screen: Screen; degrees: Rotation }; presentation?: Presentation; broadcastDelay?: number; favoriteTeams?: string[]; favoriteTeam?: { id: string; enabled: boolean }; sportsTheme?: { screen: Screen; theme: string } }
-  | { type: 'sports'; follow?: boolean; gameId?: string | null; assignment?: { screen: Screen; gameId: string | null; view: SportView } }
+  | { type: 'sports'; follow?: boolean; gameId?: string | null; assignment?: { screen: Screen; gameId?: string | null; view?: SportView } }
   | { type: 'cinema'; movieId?: string | null; playing?: boolean; offset?: number }
   | { type: 'game'; action: 'start'; names: string[] }
   | { type: 'game'; action: 'draw' }

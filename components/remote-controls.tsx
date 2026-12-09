@@ -35,9 +35,9 @@ function SportsControls({ state, dispatch, disabled }: { state: TheatreState; di
         const assignment = sports.assignments[screen]
         return <fieldset key={screen} className={styles.form}>
           <legend>{screenLabels[screen]}</legend>
-          <GamePicker label={`${screenLabels[screen]} matchup`} value={assignment.gameId} disabled={disabled} select={gameId => dispatch({ type: 'sports', assignment: { ...assignment, screen, gameId } })} />
+          <GamePicker label={`${screenLabels[screen]} matchup`} value={assignment.gameId} disabled={disabled} select={gameId => dispatch({ type: 'sports', assignment: { screen, gameId } })} />
           <label>Display {screenLabels[screen]} as
-            <select value={assignment.view} disabled={disabled} onChange={event => dispatch({ type: 'sports', assignment: { ...assignment, screen, view: event.target.value as SportView } })}>
+            <select value={assignment.view} disabled={disabled} onChange={event => dispatch({ type: 'sports', assignment: { screen, view: event.target.value as SportView } })}>
               <option value="visual">Field or court</option>
               <option value="score">Matchup scoreboard</option>
               <option value="league">Around the League</option>

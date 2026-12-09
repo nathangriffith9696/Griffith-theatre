@@ -28,41 +28,52 @@ export function TheatreProvider({ children }: { children: React.ReactNode }) {
     const socket = io({ autoConnect: false, reconnectionDelayMax: 5000 })
     socketRef.current = socket
 
-    function syncClock() {
-      if (!socket.connected) return
+    let revision = -1
+
+    function receiveSnapshot(packet: Packet) {
+      if (!clockMeasured.current && Number.isFinite(packet.serverNow)) {
+        clockOffset.current = packet.serverNow - Date.now()
+      }
+      if (packet.state.revision <= revision) return
+      revision = packet.state.revision
+      setState(packet.state)
+      setReady(true)
+      setHasSnapshot(true)
+    }
+
+    function refreshSnapshot() {
+      if (!socket.connected || document.visibilityState === 'hidden') return
       const start = Date.now()
-      socket.timeout(2500).emit('clock', (error: Error | null, serverNow: number) => {
-        if (!error && Number.isFinite(serverNow)) {
-          clockOffset.current = serverNow - (start + Date.now()) / 2
-          clockMeasured.current = true
-        }
+      socket.timeout(3500).emit('snapshot', (error: Error | null, packet?: Packet) => {
+        if (error || !packet) return
+        clockOffset.current = packet.serverNow - (start + Date.now()) / 2
+        clockMeasured.current = true
+        receiveSnapshot(packet)
       })
     }
 
     socket.on('connect', () => {
       setConnected(true)
-      syncClock()
+      refreshSnapshot()
     })
     socket.on('disconnect', () => {
+      revision = -1
       setConnected(false)
       setReady(false)
       clockMeasured.current = false
     })
-    socket.on('state', ({ state: nextState, serverNow }: Packet) => {
-      if (!clockMeasured.current && Number.isFinite(serverNow)) {
-        clockOffset.current = serverNow - Date.now()
-      }
-      setState(nextState)
-      setReady(true)
-      setHasSnapshot(true)
-    })
+    socket.on('state', receiveSnapshot)
     socket.connect()
-    const timer = window.setInterval(syncClock, 30_000)
-    document.addEventListener('visibilitychange', syncClock)
+    const timer = window.setInterval(refreshSnapshot, 10_000)
+    document.addEventListener('visibilitychange', refreshSnapshot)
+    window.addEventListener('focus', refreshSnapshot)
+    window.addEventListener('pageshow', refreshSnapshot)
 
     return () => {
       window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', syncClock)
+      document.removeEventListener('visibilitychange', refreshSnapshot)
+      window.removeEventListener('focus', refreshSnapshot)
+      window.removeEventListener('pageshow', refreshSnapshot)
       socket.removeAllListeners()
       socket.disconnect()
       socketRef.current = null

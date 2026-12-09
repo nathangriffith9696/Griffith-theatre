@@ -84,9 +84,12 @@ function updateSports(sports, command, now) {
   }
   if (own(command, 'assignment')) {
     const assignment = command.assignment;
-    requireValue(isObject(assignment) && screens.includes(assignment.screen) && views.includes(assignment.view) &&
-      (assignment.gameId === null || getGame(assignment.gameId)), 'Choose a screen, view, and available matchup.');
-    const { screen, gameId, view } = assignment;
+    requireValue(isObject(assignment) && screens.includes(assignment.screen), 'Choose a display.');
+    const { screen } = assignment;
+    const current = sports.assignments[screen];
+    const gameId = own(assignment, 'gameId') ? assignment.gameId : current.gameId;
+    const view = own(assignment, 'view') ? assignment.view : current.view;
+    requireValue(views.includes(view) && (gameId === null || getGame(gameId)), 'Choose a view and an available matchup.');
     if (!Object.values(sports.assignments).some((current) => current.gameId) && gameId && !sports.gameId) sports.startedAt = now;
     sports.assignments[screen] = { gameId, view };
   }

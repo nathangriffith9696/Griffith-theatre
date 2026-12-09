@@ -39,6 +39,9 @@ const handleMedia = createMediaHandler(store, controller.refreshMedia);
 
 io.on('connection', (socket) => {
   socket.emit('state', controller.snapshot());
+  socket.on('snapshot', (reply) => {
+    if (typeof reply === 'function') reply(controller.snapshot());
+  });
   socket.on('clock', (reply) => {
     if (typeof reply === 'function') reply(Date.now());
   });
