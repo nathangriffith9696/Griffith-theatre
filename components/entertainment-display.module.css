@@ -26,7 +26,24 @@
 .musicContent { transition: opacity 1.8s ease; }
 .queueGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(70px, 23%); align-items: center; gap: 1rem; }
 .qr { background: #fff; width: 100%; height: auto; border-radius: .3rem; display: block; }
-.media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #050409; z-index: -2; }
+.mediaStack { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
+.mediaLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  background: radial-gradient(ellipse, #333040, #161221);
+  transition: opacity 1.25s ease-in-out;
+}
+.mediaLayer[data-visible="true"] { opacity: 1; }
+.media, .mediaBackdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
+.media { object-fit: contain; }
+.mediaBackdrop {
+  object-fit: cover;
+  filter: blur(36px) brightness(.63) saturate(.95);
+  transform: scale(1.16);
+}
+@media (prefers-reduced-motion: reduce) { .mediaLayer { transition: none; } }
 .mediaCaption { margin-top: auto; max-width: fit-content; padding: .3em .6em; border-radius: .3rem; background: #130d24db; }
 .center { text-align: center; align-items: center; }
 .clock, .countdown { font-variant-numeric: tabular-nums; font-size: clamp(2rem, 17cqi, 10rem); letter-spacing: -.075em; margin: .1em 0; line-height: .89; }

@@ -119,7 +119,9 @@ function Music({ state, screen, now }: Props) {
   </section>
 }
 
-function AmbientMedia({ item, epoch, now }: { item: MediaItem; epoch: number; now: number }) {
+function AmbientMedia({ item, epoch, now, visible, onReady }: {
+  item: MediaItem; epoch: number; now: number; visible: boolean; onReady: () => void
+}) {
   const video = useRef<HTMLVideoElement>(null)
   const timeOffset = useRef(now - Date.now()).current
   useEffect(() => {
@@ -135,8 +137,59 @@ function AmbientMedia({ item, epoch, now }: { item: MediaItem; epoch: number; no
     return () => element.removeEventListener('loadedmetadata', align)
   }, [epoch, timeOffset])
 
-  if (item.mime.startsWith('video/')) return <video ref={video} autoPlay muted playsInline loop src={item.url} className={style.media} aria-label={item.name} />
-  return <img src={item.url} alt={item.name} className={style.media} />
+  const isVideo = item.mime.startsWith('video/')
+  return <div className={style.mediaLayer} data-visible={visible} aria-hidden={!visible}>
+    {isVideo
+      ? <video ref={video} autoPlay muted playsInline loop src={item.url} className={style.media}
+          aria-label={item.name} onLoadedData={onReady} />
+      : <>
+          <img src={item.url} alt="" aria-hidden="true" className={style.mediaBackdrop} />
+          <img src={item.url} alt={item.name} className={style.media} onLoad={event => {
+            const photo = event.currentTarget
+            // Decode before revealing the incoming layer to avoid a flash on large images.
+            if (photo.decode) void photo.decode().then(onReady, () => {
+              if (photo.naturalWidth) onReady()
+            })
+            else onReady()
+          }} />
+        </>}
+  </div>
+}
+
+function AmbientSlides({ item, items, epoch, now }: {
+  item: MediaItem; items: MediaItem[]; epoch: number; now: number
+}) {
+  const [active, setActive] = useState<MediaItem | null>(null)
+  const [outgoing, setOutgoing] = useState<MediaItem | null>(null)
+  const desired = useRef(item.id)
+
+  useEffect(() => {
+    desired.current = item.id
+  }, [item.id])
+
+  useEffect(() => {
+    if (!outgoing) return
+    const timer = window.setTimeout(() => setOutgoing(null), 1500)
+    return () => window.clearTimeout(timer)
+  }, [outgoing])
+
+  const shown = items.some(({ id }) => id === active?.id) ? active : null
+  const pending = shown?.id !== item.id
+  const layers = [
+    !pending && outgoing && items.some(({ id }) => id === outgoing.id) ? outgoing : null,
+    shown,
+    pending ? item : null,
+  ].filter((layer): layer is MediaItem => layer !== null)
+
+  return <div className={style.mediaStack}>
+    {layers.map(layer => <AmbientMedia key={layer.id} item={layer}
+      epoch={epoch} now={now} visible={layer.id === shown?.id || layer.id === outgoing?.id}
+      onReady={() => {
+        if (desired.current !== layer.id || layer.id !== item.id || shown?.id === layer.id) return
+        setOutgoing(shown)
+        setActive(layer)
+      }} />)}
+  </div>
 }
 
 function Ambient({ state, screen, now }: Props) {
@@ -151,7 +204,7 @@ function Ambient({ state, screen, now }: Props) {
       <time className={style.clock} suppressHydrationWarning>{date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>
       <time className={style.meta} suppressHydrationWarning>{date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</time>
     </> : item ? <>
-      <AmbientMedia key={item.id} item={item} epoch={slideshowStep * 15000} now={now} />
+      <AmbientSlides key={ambient.album} item={item} items={items} epoch={slideshowStep * 15000} now={now} />
       <div data-focus-secondary className={`${style.mediaCaption} ${style.eyebrow}`}>{ambient.album}</div>
     </> : <>
       <div className={style.eyebrow}>Ambient · {ambient.album}</div>
