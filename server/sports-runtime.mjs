@@ -14,12 +14,17 @@ export function createSportsRuntime(provider, publish, clock = Date.now) {
   let generation = 0;
   let replayPlaying = false;
   let replaySpeed = 1;
+  let storyGameId;
+  let storyDelay;
+  let storyTunedAt;
 
   function setSource(source, now) {
     if (source === activeSource) return;
     generation++;
     if (activeSource === 'live') provider?.stop?.();
     activeSource = source;
+    storyGameId = undefined;
+    storyTunedAt = undefined;
     history = createSportsHistory();
     lastPoll = -Infinity;
     cursor = 0;
@@ -120,7 +125,17 @@ export function createSportsRuntime(provider, publish, clock = Date.now) {
 
   function project(sports, delay, now) {
     const watchedId = sports.follow ? sports.gameId ?? sports.watchedId : sports.watchedId;
-    return history.project({ watchedId, delay, now, pinnedIds: [sports.gameId, ...Object.values(sports.assignments).map(({ gameId }) => gameId)] });
+    const tableGame = activeSource === 'live' ? (sports.follow ? sports.gameId : sports.assignments.table.gameId) : undefined;
+    const tableDelay = tableGame && tableGame === watchedId ? delay : 0;
+    if (tableGame !== storyGameId || tableDelay !== storyDelay) {
+      storyGameId = tableGame;
+      storyDelay = tableDelay;
+      storyTunedAt = now;
+    }
+    return history.project({
+      watchedId, delay, now, storyId: storyGameId, storyTunedAt,
+      pinnedIds: [sports.gameId, ...Object.values(sports.assignments).map(({ gameId }) => gameId)],
+    });
   }
 
   return {

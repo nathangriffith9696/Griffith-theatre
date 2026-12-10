@@ -28,12 +28,20 @@ The server timestamps confirmed observations on receipt and releases only eligib
 
 | Coverage | Current capability |
 | --- | --- |
-| Browns football | Free NFL Games provides schedule, status and score. A clock appears when the feed reports one. No structured down, distance, possession or yard line is available. Live displays show “Field position unavailable.” NFL Plays is documented on GOAT at $39.99/month, above the $10 cap. [NFL docs](https://nfl.balldontlie.io/) |
+| Browns football | Free NFL Games provides schedule, status and score. A clock appears when the feed reports one. The table shows “Waiting for field position” until it has a confirmed spot. The Games response has no structured down, distance, possession or yard line. NFL live field tracking is blocked for release. [NFL docs](https://nfl.balldontlie.io/) |
 | Cavs basketball | Free NBA Games provides score, period, clock and listed scoring splits. The margin chart starts on the first observed score. Shot coordinates are unavailable on the free Games endpoint. The NBA documentation lists Shot Charts (`GET /nba/v1/shot_charts`) and Plays (`GET /v1/plays`) on GOAT at $39.99/month. [NBA docs](https://nba.balldontlie.io/) |
 | Buckeyes football | BALLDONTLIE documents NCAA Football Games and Plays at $9.99/month on ALL-STAR, with best-effort game updates. The documented play payload has clock, scoring and text fields, with no structured field position or down and distance. Current-season availability and cadence for a Buckeyes game still need an authorized response. [NCAA football docs](https://ncaaf.balldontlie.io/) |
 | Buckeyes basketball | NCAA Men's Basketball Games and Plays are listed separately at $9.99/month on ALL-STAR. The documented play payload has clock, scoring and text fields, with no shot coordinates. Current-season availability and cadence for a Buckeyes game still need an authorized response. [NCAA basketball docs](https://ncaab.balldontlie.io/) |
 
 The two college offerings total $19.98/month. Neither was enabled. The provider terms describe personal use and storage of lawfully obtained data. The replay implementation currently uses local fixtures. [BALLDONTLIE terms](https://www.balldontlie.io/terms)
+
+### NFL live field tracking — blocked for release
+
+The existing free key returned HTTP 200 from NFL Games and HTTP 401 from NFL Plays. The Games response includes score, game status and period splits. It lacks ordered play IDs and confirmed post-play possession, field spot, down and distance. The current Games poll runs at least 31 seconds apart, so a latest-position response alone could skip ordinary plays. During the December 10 UTC check, the provider returned recent finals and no in-progress NFL game. **Awaiting live verification.**
+
+Tank01's $0 Basic tier advertises a live play-by-play option and caps access at 1,000 requests per month. Its public docs do not establish a structured post-play situation, per-play IDs, correction semantics, update cadence or private-LAN display rights. The lowest published price found with documented structured play fields is BALLDONTLIE NFL GOAT at $39.99/month and 600 requests per minute. Its Plays endpoint documents chronological events, IDs and start/end situations with pagination. Live freshness, post-play possession and direction, correction handling and completeness still need an authorized in-game test. [Tank01 pricing](https://rapidapi.com/tank01/api/tank01-nfl-live-in-game-real-time-statistics-nfl/pricing) · [NFL API docs](https://nfl.balldontlie.io/) · [BALLDONTLIE terms](https://www.balldontlie.io/terms)
+
+Production Chromium replay verified blue/yellow markers at 24/34, 27/34 and 36/46 with unchanged scores and the correct down and distance. It also verified a penalty correction, a possession change, goal-to-go and two plays arriving in one batch. The current replay projects the latest confirmed situation from the batch and retains both spots in the drive trail. Live game delivery latency and per-play catch-up still need verification. Total provider spend remains $0/month.
 
 The preview was verified with fixtures. For an actual live game, save a free BALLDONTLIE key under **Settings → Live sports API key**, or configure `BALLDONTLIE_API_KEY` on the host. Live behavior is verified through deterministic fixtures and mocked provider responses. Production Chromium verified the Browns/Ravens replay with a full 45-second hold, a table refresh, reconnect, and a delayed final. Actual in-progress NBA scoreboard selection was verified in a phone-width browser. Physical phone-to-TV broadcast alignment still needs acceptance testing. Setup and the next-game checklist are in [Readme.md](Readme.md).
 
@@ -59,8 +67,8 @@ Install and run as described in [Readme.md](Readme.md). Simulation and Developer
 
 ## Verification
 
-- `npm run typecheck` and `npm run build` passed with Node.js 24.
-- All 37 automated tests passed with zero skips. The Cavs production replay confirmed the full 45-second hold, one named marker after release and after refresh, team/player filters, the corrected marker, the overturned basket and the unplotted missing-coordinate attempt. The suite covers the iPhone-sized Chromium remote, four target TV resolutions, Game Day branding and field positions, playback progress, reconnection, SQLite restart, and ranged media operations. A foreground 1080p Chromium court smoke check verified rendering responsiveness without measuring sustained performance on TV hardware.
+- The production build, typecheck and all 48 automated tests passed with zero skips on Node.js 24. The suite verified synchronized 45-second NBA score and note release, late tune-in, correction withdrawal, and the existing shot-chart and football replay delays.
+- The Cavs production replay confirmed the full 45-second hold, one named marker after release and after refresh, team/player filters, the corrected marker, the overturned basket and the unplotted missing-coordinate attempt. The suite covers the iPhone-sized Chromium remote, four target TV resolutions, Game Day branding and field positions, playback progress, reconnection, SQLite restart, and ranged media operations. A foreground 1080p Chromium court smoke check verified rendering responsiveness without measuring sustained performance on TV hardware.
 - Additional Chromium smoke checks covered all eight mode transitions, display rotation, gallery management, a generated guest QR code, simulated timed lyrics, and the test countdown reaching zero.
 
 ## Live NBA coffee-table scoring
@@ -68,6 +76,8 @@ Install and run as described in [Readme.md](Readme.md). Simulation and Developer
 The hardwood shows the released period's scoring at each end. The near sideline shows overall score, period, quarter and overtime splits, and the lead trend where space permits. Missing splits are dashes, and future periods stay blank. The lead trend combines reported completed-quarter totals before the first observation with subsequently observed score margins. The score and every split use the same delayed observation. Replay and coordinate-enabled games retain the shot chart.
 
 Production Chromium verified the Q3 Celtics–Cavaliers fixture at 1920 × 1080. Boston scored 20 to Cleveland's 14 that quarter, while Cleveland led the game 82–75. The review also rendered all 30 NBA and 32 NFL identity images. The existing repository supplies 12 authentic primary images per league, and 18 NBA and 20 NFL positions currently use labeled abbreviation fallbacks. No new authentic artwork was committed because the sources reviewed did not grant redistribution rights. The host can use separately licensed artwork via `THEATRE_TEAM_LOGO_DIR`.
+
+The live NBA table now shows one sideline note based on the same released total and quarter splits as the scoreboard. It uses completed halftime splits for comparisons when available and starts observed comparisons at the table's tune-in point. The server recomputes the note as scores are released, including corrections, and reconnecting displays receive the same note. The feature uses no additional API calls. [1920 × 1080 Q3 review](docs/nba-game-notes/nba-coffee-table-q3.jpg)
 
 ## Cinema lobby and playback
 

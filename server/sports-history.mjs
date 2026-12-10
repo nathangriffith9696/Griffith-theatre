@@ -1,3 +1,5 @@
+import { nbaScoreStory } from '../lib/nba-score-story.ts';
+
 const historyWindowMs = 30 * 60_000;
 const maxObservations = 720;
 const inactiveRetentionMs = 24 * 60 * 60_000;
@@ -31,6 +33,16 @@ export function createSportsHistory() {
       entry.signature = signature;
       entry.update = normalized;
       entry.history.push({ receivedAt: now, update: normalized });
+      if (game.league === 'NBA' && update.status === 'active') {
+        const scores = entry.nbaScores ??= [];
+        const previous = scores.at(-1);
+        const { status, awayScore, homeScore, correction } = update;
+        if (correction || !previous || previous.awayScore !== awayScore || previous.homeScore !== homeScore) {
+          // Preserve compact score evidence for a long viewing session after full snapshots expire.
+          scores.push({ receivedAt: now, status, awayScore, homeScore, correction });
+          if (scores.length > maxObservations) scores.shift();
+        }
+      }
       if (game.sport === 'basketball' && update.status !== 'upcoming' &&
         update.awayScore !== null && update.homeScore !== null) {
         const value = update.homeScore - update.awayScore;
@@ -46,7 +58,7 @@ export function createSportsHistory() {
     }
   }
 
-  function project({ watchedId, delay = 0, now = Date.now(), pinnedIds = [] } = {}) {
+  function project({ watchedId, delay = 0, now = Date.now(), pinnedIds = [], storyId, storyTunedAt } = {}) {
     pinned = new Set([watchedId, ...pinnedIds]);
     const choices = [];
     const visible = Object.create(null);
@@ -65,11 +77,22 @@ export function createSportsHistory() {
         : entry.update.status === 'active' && listed !== false) choices.push(game);
 
       const margin = entry.margin.filter(({ at }) => at <= now - heldFor);
+      let story;
+      if (id === storyId && storyTunedAt !== undefined && update?.game.league === 'NBA') {
+        // Keep only the first score the viewer could see when tuning in and newer releases.
+        // The latest eligible score is the same one used by the scoreboard.
+        const tuneCutoff = storyTunedAt - heldFor;
+        const scores = entry.nbaScores ?? [];
+        const baseline = scores.findLastIndex(({ receivedAt }) => receivedAt <= tuneCutoff);
+        const releasedScores = scores.slice(Math.max(0, baseline)).filter(({ receivedAt }) => receivedAt <= now - heldFor);
+        story = nbaScoreStory(update, releasedScores);
+      }
       visible[id] = {
         game, update, stale,
         receivedAt: observation?.receivedAt ?? null,
         releasedAt: observation ? observation.receivedAt + heldFor : null,
         margin,
+        ...(story ? { nbaScoreStory: story } : {}),
         ...(margin.length ? { marginStartPeriod: entry.marginStartPeriod } : {}),
       };
     }

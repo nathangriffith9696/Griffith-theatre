@@ -26,3 +26,7 @@
 .graph polyline { fill:none; stroke:var(--sport-accent); stroke-width:2; }
 @container (max-width: 900px) { .graph { display:none; } }
 @container (max-width: 400px) { .sideline { gap:1.2cqi; font-size:clamp(.43rem,4.2cqh,.8rem); } .gameLabel { gap:.26em; } }
+.storySlot { position:relative; min-width:0; flex:0 0 29%; align-self:stretch; }
+.story { position:absolute; inset:0; display:grid; align-content:center; margin:0; padding-inline-start:.65em; border-inline-start:2px solid var(--sport-accent); font-size:.76em; line-height:1.15; font-weight:700; text-wrap:balance; }
+@container (max-width: 900px) { .storySlot { flex-basis:33%; } }
+@container (max-width: 400px) { .story { font-size:.69em; padding-inline-start:.4em; } }

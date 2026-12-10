@@ -195,7 +195,7 @@ function LiveFootball({ update, releasedAt, now }: { update: SportsGameUpdate; r
         )}
       </FootballField>
       <figcaption className={styles.fieldCaption}>
-        <strong>{football ? `${down} · ${position}` : "Field position unavailable"}</strong>
+        <strong>{football ? `${down} · ${position}` : "Waiting for field position"}</strong>
         {update.play && <span>{update.play}</span>}
       </figcaption>
     </figure>

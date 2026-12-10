@@ -70,6 +70,8 @@ test('Live NBA hides the period clock on all views while Live NFL still displays
   for (const page of [left, right, table, preview]) {
     await visible(page.getByText('5:35', { exact: true }).first());
   }
+  await visible(table.getByText('Waiting for field position', { exact: true }));
+  assert.equal(await table.locator('[data-football-line]').count(), 0);
 });
 
 test('mid-Q3 table separates the quarter winner from the overall leader', { timeout: 25_000 }, async (context) => {
@@ -83,6 +85,9 @@ test('mid-Q3 table separates the quarter winner from the overall leader', { time
   await phone.getByRole('button', { name: 'Game Day', exact: true }).click();
   await phone.getByRole('combobox', { name: /^Matchup/ }).selectOption('bdl-nba-220');
   await visible(table.getByText('3rd quarter scoring', { exact: true }));
+  const story = table.locator('[data-nba-score-story]');
+  await visible(story.getByText('Boston has cut Cleveland’s halftime lead from 13 to 7.', { exact: true }));
+  assert.equal(await story.count(), 1);
   assert.deepEqual(await table.locator('[data-quarter-score] text').allTextContents(), ['BOS', '20', 'CLE', '14']);
   assert.deepEqual(await table.locator('[data-score-side]').allTextContents(), ['75', '82']);
   assert.equal(await table.locator(clock).count(), 0);

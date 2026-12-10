@@ -42,6 +42,9 @@ export function NbaTableScoring({ update, released }: { update: SportsGameUpdate
         </table>
         {selected && (selected.away === null || selected.home === null) && <span className={styles.missing}>Quarter splits incomplete</span>}
       </div>
+      {released.nbaScoreStory && <div className={styles.storySlot}>
+        <p data-nba-score-story="" className={styles.story}>{released.nbaScoreStory}</p>
+      </div>}
       {margins.length > 1 && <figure className={styles.graph} aria-label="Lead trend from completed quarters and observed scores">
         <figcaption>Lead trend</figcaption>
         <svg viewBox="0 0 120 48" aria-hidden="true" preserveAspectRatio="none">
