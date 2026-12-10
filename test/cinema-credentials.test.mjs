@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { stat } from 'node:fs/promises';
+import { join } from 'node:path';
+import test from 'node:test';
+import { createCredentialSettings } from '../server/credential-settings.mjs';
+import { createDataDirectory } from './harness.mjs';
+
+test('Cinema token is write-only, replaces the environment fallback, and persists privately', async t => {
+  const directory = await createDataDirectory(t);
+  const endpoint = '/api/settings/tmdb-token';
+  const changes = [];
+  const options = { directory, filename: 'tmdb.key', endpoint, environmentKey: 'fallback-fixture' };
+  const settings = createCredentialSettings({ ...options, changed: key => changes.push(key) });
+  const app = createServer((request, response) => void settings.handle(request, response));
+  app.listen(0, '127.0.0.1');
+  await once(app, 'listening');
+  t.after(() => new Promise(resolve => app.close(resolve)));
+  const origin = `http://127.0.0.1:${app.address().port}`;
+  const url = origin + endpoint;
+  const put = (origin) => fetch(url, { method: 'PUT', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'saved-fixture' }) });
+  assert.deepEqual(await fetch(url).then(res => res.json()), { source: 'environment' });
+  assert.equal((await put('https://not-the-theatre.example')).status, 403);
+  assert.deepEqual(await put(origin).then(res => res.json()), { source: 'settings' });
+  assert.equal((await stat(join(directory, options.filename))).mode & 0o777, 0o600);
+  assert.equal(createCredentialSettings(options).read(), 'saved-fixture');
+  assert.deepEqual(await fetch(url).then(res => res.json()), { source: 'settings' });
+  assert.deepEqual(await fetch(url, { method: 'DELETE', headers: { Origin: origin } }).then(res => res.json()), { source: 'environment' });
+  assert.deepEqual(changes, ['saved-fixture', 'fallback-fixture']);
+});

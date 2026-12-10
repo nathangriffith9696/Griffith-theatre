@@ -6,6 +6,7 @@ import { createController } from './server/controller.mjs';
 import { createMediaHandler, requestHasLocalOrigin } from './server/media.mjs';
 import { createSportsCredentials } from './server/sports-credentials.mjs';
 import { createTeamLogoHandler } from './server/team-logos.mjs';
+import { createCredentialSettings } from './server/credential-settings.mjs';
 import { createCinemaCatalog } from './server/cinema-catalog.mjs';
 import { openStore } from './server/store.mjs';
 
@@ -21,10 +22,18 @@ await app.prepare();
 const handleNext = app.getRequestHandler();
 const store = openStore(dataDirectory);
 const handleTeamLogo = createTeamLogoHandler(process.env.THEATRE_TEAM_LOGO_DIR);
-const cinemaCatalog = createCinemaCatalog({ token: process.env.TMDB_READ_ACCESS_TOKEN });
+const cinemaCredentials = createCredentialSettings({
+  directory: dataDirectory, filename: 'tmdb.key', endpoint: '/api/settings/tmdb-token',
+  environmentKey: process.env.TMDB_READ_ACCESS_TOKEN,
+  changed(token) {
+    cinemaCatalog = createCinemaCatalog({ token });
+    controller.refreshCinemaCatalog();
+  },
+});
+let cinemaCatalog = createCinemaCatalog({ token: cinemaCredentials.read() });
 const server = createServer(async (request, response) => {
   try {
-    if (await cinemaCatalog.handle(request, response) || await credentials.handle(request, response) || await handleTeamLogo(request, response) || await handleMedia(request, response)) return;
+    if (await cinemaCredentials.handle(request, response) || await cinemaCatalog.handle(request, response) || await credentials.handle(request, response) || await handleTeamLogo(request, response) || await handleMedia(request, response)) return;
     await handleNext(request, response);
   } catch (error) {
     console.error('HTTP request failed', error.code ?? error.name);
@@ -40,7 +49,7 @@ const io = new Server(server, {
   allowRequest: (request, accept) => accept(null, requestHasLocalOrigin(request)),
 });
 const credentials = createSportsCredentials(dataDirectory, process.env.BALLDONTLIE_API_KEY, () => controller.refreshLiveProvider());
-const controller = createController(store, (packet) => io.emit('state', packet), process.env.THEATRE_TIME_ZONE, { liveProvider: credentials.provider, findCinemaMovie: cinemaCatalog.findMovie });
+const controller = createController(store, (packet) => io.emit('state', packet), process.env.THEATRE_TIME_ZONE, { liveProvider: credentials.provider, findCinemaMovie: id => cinemaCatalog.findMovie(id) });
 const handleMedia = createMediaHandler(store, controller.refreshMedia);
 
 io.on('connection', (socket) => {

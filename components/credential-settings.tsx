@@ -4,9 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import styles from './remote.module.css'
 
 type Source = 'settings' | 'environment' | 'none'
-const endpoint = '/api/settings/sports-key'
-
-export function SportsKeySettings() {
+export function CredentialSettings({ endpoint, label, name }: { endpoint: string; label: string; name: string }) {
   const [source, setSource] = useState<Source>()
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
@@ -20,10 +18,10 @@ export function SportsKeySettings() {
         setSource((await response.json()).source)
       })
       .catch(() => {
-        if (!abort.signal.aborted) setMessage('Could not check the key status.')
+        if (!abort.signal.aborted) setMessage(`Could not check the ${name} status.`)
       })
     return () => abort.abort()
-  }, [])
+  }, [endpoint, name])
 
   async function update(method: 'PUT' | 'DELETE') {
     setBusy(true)
@@ -34,14 +32,14 @@ export function SportsKeySettings() {
       } : { method })
       const result = await response.json()
       if (!response.ok) {
-        setMessage(result.error ?? 'Could not update the API key.')
+        setMessage(result.error ?? `Could not update the ${name}.`)
         return
       }
       setSource(result.source)
       setKey('')
-      setMessage(method === 'PUT' ? 'API key saved.' : 'Saved API key removed.')
+      setMessage(method === 'PUT' ? `${name} saved.` : `Saved ${name} removed.`)
     } catch {
-      setMessage('Could not update the API key.')
+      setMessage(`Could not update the ${name}.`)
     } finally {
       setBusy(false)
     }
@@ -53,18 +51,18 @@ export function SportsKeySettings() {
   }
 
   return <div className={styles.form}>
-    <p className={styles.muted}>{source === 'settings' ? 'Using a key saved on this theatre.'
-      : source === 'environment' ? 'Using the host’s environment key.'
-        : source === 'none' ? 'No key configured.' : 'Checking key status…'}</p>
+    <p className={styles.muted}>{source === 'settings' ? `Using a ${name === 'API key' ? 'key' : 'token'} saved on this theatre.`
+      : source === 'environment' ? `Using the host’s environment ${name === 'API key' ? 'key' : 'token'}.`
+        : source === 'none' ? `No ${name === 'API key' ? 'key' : 'token'} configured.` : 'Checking credential status…'}</p>
     <form className={styles.form} onSubmit={submit}>
-      <label>BALLDONTLIE API key
+      <label>{label}
         <input type="password" autoComplete="off" autoCapitalize="none" spellCheck={false}
           maxLength={512} required value={key} onChange={event => setKey(event.target.value)} />
       </label>
       <div className={styles.actions}>
-        <button type="submit" className={styles.action} disabled={busy || !key.trim()}>Save API key</button>
+        <button type="submit" className={styles.action} disabled={busy || !key.trim()}>Save {name}</button>
         {source === 'settings' && <button type="button" className={`${styles.action} ${styles.secondary}`}
-          disabled={busy} onClick={() => void update('DELETE')}>Remove saved key</button>}
+          disabled={busy} onClick={() => void update('DELETE')}>Remove saved {name === 'API key' ? 'key' : 'token'}</button>}
       </div>
     </form>
     {message && <p className={styles.muted} role="status">{message}</p>}

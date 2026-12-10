@@ -413,5 +413,11 @@ export function createController(store, onState, timeZone = 'America/New_York', 
 
   state.ambient.items = store.listMedia().map(mediaItem);
   state.ambient.albums = [...new Set([...state.ambient.albums, ...state.ambient.items.map((item) => item.album)])];
-  return { snapshot, handle, refreshMedia, refreshLiveProvider: runtime.providerChanged, close: () => { clearTimeout(musicTimer); runtime.close(); } };
+  function refreshCinemaCatalog() {
+    const next = structuredClone(state);
+    next.cinema.catalogVersion++;
+    commit(next);
+  }
+
+  return { snapshot, handle, refreshMedia, refreshCinemaCatalog, refreshLiveProvider: runtime.providerChanged, close: () => { clearTimeout(musicTimer); runtime.close(); } };
 }

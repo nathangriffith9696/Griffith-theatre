@@ -37,7 +37,7 @@ export function CinemaDisplay({ cinema, screen, now }: { cinema: CinemaPlayback;
       .then(data => { if (!abort.signal.aborted && data?.movies?.length) setLobby(data.movies) })
       .catch(() => {})
     return () => abort.abort()
-  }, [screen, selected])
+  }, [screen, selected, cinema.catalogVersion])
 
   if (screen === 'table' && !selected) {
     return <section className={styles.lobby} aria-label="Cinema Lobby">

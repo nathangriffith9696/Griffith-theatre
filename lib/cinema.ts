@@ -10,6 +10,7 @@ export type CinemaMovie = {
 }
 
 export type CinemaPlayback = {
+  catalogVersion: number
   movieId: string | null
   movie: CinemaMovie | null
   runtime: number | null

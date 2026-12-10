@@ -15,7 +15,7 @@ type Props = {
   dispatch: (command: Command) => Promise<boolean>
 }
 
-function MovieSearch({ disabled, dispatch }: Omit<Props, 'cinema'>) {
+function MovieSearch({ disabled, dispatch, catalogVersion }: Omit<Props, 'cinema'> & { catalogVersion: number }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<CinemaMovie[]>([])
   const [source, setSource] = useState<'demo' | 'tmdb' | 'unavailable'>()
@@ -37,7 +37,7 @@ function MovieSearch({ disabled, dispatch }: Omit<Props, 'cinema'>) {
       }
     }, 300)
     return () => { clearTimeout(timer); abort.abort() }
-  }, [query])
+  }, [query, catalogVersion])
 
   async function select(movie: CinemaMovie) {
     setError('')
@@ -96,7 +96,7 @@ export function CinemaControls({ cinema, dispatch, disabled }: Props) {
   }, [cinema.playing])
 
   const timing = cinemaPosition(cinema, now())
-  if (!movie) return <MovieSearch disabled={disabled} dispatch={dispatch} />
+  if (!movie) return <MovieSearch disabled={disabled} dispatch={dispatch} catalogVersion={cinema.catalogVersion} />
 
   async function adjust(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

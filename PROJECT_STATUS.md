@@ -75,4 +75,4 @@ Cinema opens with two different rotating portraits and a Griffith Theatre lobby 
 
 Production Chromium exercised the phone and all three displays through selection, a real two-minute zero-progress hold, manual start, pause, adjustment to 37:20 with a runtime override, resume, table refresh and End movie. [Demo screenshots](docs/cinema)
 
-No TMDB token was configured during testing. The server-side adapter was exercised with provider-shaped fixtures for remake years, runtime, poster URLs, shared requests and token isolation. Actual TMDB searches and posters need the host credential described in [Cinema setup](Readme.md#cinema-setup).
+No TMDB token was configured during testing. The server-side adapter was exercised with provider-shaped fixtures for remake years, runtime, poster URLs, shared requests and token isolation. Actual TMDB searches and posters need a token saved under **Settings → Cinema posters** or the environment fallback described in [Cinema setup](Readme.md#cinema-setup).
