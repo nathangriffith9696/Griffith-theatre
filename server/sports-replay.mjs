@@ -125,7 +125,8 @@ export const replayFrames = [
     update(browns, 'Q3', '4:18', 14, 13, { ...footballEvents([cleFieldGoal]), stats: stats(brownsStats) }),
     cavaliersUpdate('Q3', '10:33', 53, 51, [madeTwo], { mitchellBasket: 2, missed: true, whiteBasket: true })),
   frame(50_000,
-    update(browns, 'Q4', '11:05', 14, 13, { ...footballEvents([cinDrive, cleTurnover]), stats: stats(brownsStats) }),
+    ...footballEvents.batch([cinDrive, cleTurnover]).map(fields =>
+      update(browns, 'Q4', '11:05', 14, 13, { ...fields, stats: stats(brownsStats) })),
     cavaliersUpdate('Q3', '10:33', 51, 51, [overturnedTwo], {
       mitchellBasket: 2, missed: true, play: 'Derrick White’s basket is overturned on review.',
     })),

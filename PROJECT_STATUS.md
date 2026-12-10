@@ -35,13 +35,15 @@ The server timestamps confirmed observations on receipt and releases only eligib
 
 The two college offerings total $19.98/month. Neither was enabled. The provider terms describe personal use and storage of lawfully obtained data. The replay implementation currently uses local fixtures. [BALLDONTLIE terms](https://www.balldontlie.io/terms)
 
-### NFL live field tracking — blocked for release
+### NFL live field tracking
+
+**Blocked — qualifying live feed required.**
 
 The existing free key returned HTTP 200 from NFL Games and HTTP 401 from NFL Plays. The Games response includes score, game status and period splits. It lacks ordered play IDs and confirmed post-play possession, field spot, down and distance. The current Games poll runs at least 31 seconds apart, so a latest-position response alone could skip ordinary plays. During the December 10 UTC check, the provider returned recent finals and no in-progress NFL game. **Awaiting live verification.**
 
 Tank01's $0 Basic tier advertises a live play-by-play option and caps access at 1,000 requests per month. Its public docs do not establish a structured post-play situation, per-play IDs, correction semantics, update cadence or private-LAN display rights. The lowest published price found with documented structured play fields is BALLDONTLIE NFL GOAT at $39.99/month and 600 requests per minute. Its Plays endpoint documents chronological events, IDs and start/end situations with pagination. Live freshness, post-play possession and direction, correction handling and completeness still need an authorized in-game test. [Tank01 pricing](https://rapidapi.com/tank01/api/tank01-nfl-live-in-game-real-time-statistics-nfl/pricing) · [NFL API docs](https://nfl.balldontlie.io/) · [BALLDONTLIE terms](https://www.balldontlie.io/terms)
 
-Production Chromium replay verified blue/yellow markers at 24/34, 27/34 and 36/46 with unchanged scores and the correct down and distance. It also verified a penalty correction, a possession change, goal-to-go and two plays arriving in one batch. The current replay projects the latest confirmed situation from the batch and retains both spots in the drive trail. Live game delivery latency and per-play catch-up still need verification. Total provider spend remains $0/month.
+**Replay verified.** The production coffee-table route painted blue/yellow at 24/34, 27/34 and 36/46 with unchanged scores, even though 27 and 36 arrived in a single reverse-ordered batch. Each state waited for the configured delay and had time to settle. Refresh restored the current spot without replaying earlier ones. Replay also covered a penalty correction, a possession change and goal-to-go. Live game delivery latency remains unverified. Total provider spend remains $0/month under the $10/month cap. Paid plans and trials require Nathan’s approval.
 
 The preview was verified with fixtures. For an actual live game, save a free BALLDONTLIE key under **Settings → Live sports API key**, or configure `BALLDONTLIE_API_KEY` on the host. Live behavior is verified through deterministic fixtures and mocked provider responses. Production Chromium verified the Browns/Ravens replay with a full 45-second hold, a table refresh, reconnect, and a delayed final. Actual in-progress NBA scoreboard selection was verified in a phone-width browser. Physical phone-to-TV broadcast alignment still needs acceptance testing. Setup and the next-game checklist are in [Readme.md](Readme.md).
 

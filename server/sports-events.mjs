@@ -61,23 +61,43 @@ export function createFootballEvents() {
     event: footballCelebrations.has(raw.event) ? raw.event : undefined,
   }));
 
-  return (incoming) => {
+  let latestSequence = -1;
+
+  function apply(incoming, includeIntermediate) {
     const { ordered, accepted, correction } = ingest(incoming);
-    const latest = ordered.at(-1);
-    const position = latest?.football;
-    const drive = position && latest.driveId && !position.drive ? ordered
-      .filter(({ driveId, football }) => driveId === latest.driveId &&
-        football?.possession === position.possession && football.direction === position.direction)
-      .flatMap(({ football }) => football.drive ?? [football.yard])
-      .filter((yard, index, yards) => index === 0 || yard !== yards[index - 1])
-      .slice(-40) : position?.drive;
-    return {
-      ...(position ? { football: { ...position, ...(drive ? { drive } : {}) } } : {}),
-      ...(latest?.play ? { play: latest.play } : {}),
-      ...(latest?.event && accepted.has(latest.id) && !correction ? { event: latest.event } : {}),
-      ...(correction ? { correction: true } : {}),
-    };
-  };
+    const lastIndex = ordered.length - 1;
+    const previousSequence = latestSequence;
+    latestSequence = Math.max(latestSequence, ordered[lastIndex]?.sequence ?? -1);
+    const final = snapshotAt(lastIndex);
+    if (!includeIntermediate) return final;
+
+    // Only newly confirmed situations are queued. The event store has already applied revisions.
+    const intermediate = ordered.flatMap((play, index) =>
+      index < lastIndex && play.sequence > previousSequence && accepted.has(play.id) && play.football
+        ? [snapshotAt(index)] : []);
+    return [...intermediate, final];
+
+    function snapshotAt(index) {
+      const latest = ordered[index];
+      const position = latest?.football;
+      const drive = position && latest.driveId && !position.drive ? ordered.slice(0, index + 1)
+        .filter(({ driveId, football }) => driveId === latest.driveId &&
+          football?.possession === position.possession && football.direction === position.direction)
+        .flatMap(({ football }) => football.drive ?? [football.yard])
+        .filter((yard, index, yards) => index === 0 || yard !== yards[index - 1])
+        .slice(-40) : position?.drive;
+      return {
+        ...(position ? { football: { ...position, ...(drive ? { drive } : {}) } } : {}),
+        ...(latest?.play ? { play: latest.play } : {}),
+        ...(latest?.event && accepted.has(latest.id) && !correction ? { event: latest.event } : {}),
+        ...(correction ? { correction: true } : {}),
+      };
+    }
+  }
+
+  return Object.assign((incoming) => apply(incoming, false), {
+    batch: (incoming) => apply(incoming, true),
+  });
 }
 
 export function createShotEvents() {

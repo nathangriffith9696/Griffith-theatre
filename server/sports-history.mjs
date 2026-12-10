@@ -3,6 +3,7 @@ import { nbaScoreStory } from '../lib/nba-score-story.ts';
 const historyWindowMs = 30 * 60_000;
 const maxObservations = 720;
 const inactiveRetentionMs = 24 * 60 * 60_000;
+const footballPlayHoldMs = 1250;
 
 export function createSportsHistory() {
   const games = new Map();
@@ -32,7 +33,13 @@ export function createSportsHistory() {
       if (signature === entry.signature) continue;
       entry.signature = signature;
       entry.update = normalized;
-      entry.history.push({ receivedAt: now, update: normalized });
+      const previous = entry.history.at(-1);
+      // Multiple confirmed football situations can share one provider receipt.
+      // Keep their real receipt time for spoilers, and give each marker time to settle.
+      const showAt = previous && (previous.showAt > previous.receivedAt ||
+        (previous.receivedAt === now && previous.update.football && normalized.football))
+        ? Math.max(now, previous.showAt + footballPlayHoldMs) : now;
+      entry.history.push({ receivedAt: now, showAt, update: normalized });
       if (game.league === 'NBA' && update.status === 'active') {
         const scores = entry.nbaScores ??= [];
         const previous = scores.at(-1);
@@ -64,8 +71,7 @@ export function createSportsHistory() {
     const visible = Object.create(null);
     for (const [id, entry] of games) {
       const heldFor = id === watchedId ? delay * 1000 : 0;
-      const eligible = entry.history.filter(({ receivedAt }) => receivedAt <= now - heldFor);
-      const observation = eligible.at(-1);
+      const observation = entry.history.findLast(({ showAt }) => showAt <= now - heldFor);
       const update = observation?.update ?? null;
       const game = entry.update.game;
       const listed = activeByLeague.get(game.league)?.has(id);
@@ -90,7 +96,7 @@ export function createSportsHistory() {
       visible[id] = {
         game, update, stale,
         receivedAt: observation?.receivedAt ?? null,
-        releasedAt: observation ? observation.receivedAt + heldFor : null,
+        releasedAt: observation ? observation.showAt + heldFor : null,
         margin,
         ...(story ? { nbaScoreStory: story } : {}),
         ...(margin.length ? { marginStartPeriod: entry.marginStartPeriod } : {}),
