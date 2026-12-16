@@ -123,11 +123,13 @@ export function normalizeBallDontLieGame(league, candidate) {
   if (!away || !home) return null;
 
   const kickoffAt = scheduledKickoff(league === 'NFL' ? candidate.date : candidate.datetime);
+  const gameDate = typeof candidate.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(candidate.date) ? candidate.date : undefined;
   const game = {
     id: 'bdl-' + leagues[league].prefix + '-' + candidate.id,
     sport: leagues[league].sport,
     league, away, home,
     ...(kickoffAt === undefined ? {} : { kickoffAt }),
+    ...(gameDate === undefined ? {} : { gameDate }),
     // Game metadata is sent separately from the delayed score and must never
     // contain a current score, including when a new display connects.
     openingScore: [0, 0],

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createLiveSportsProvider } from '../server/live-sports-provider.mjs';
-import { adjacentGameDate, easternGameDate, formatGameTip, liveLeagueSchedule } from '../lib/sports-schedule.ts';
+import { adjacentGameDate, easternGameDate, formatFinalGameDate, formatGameTip, liveLeagueSchedule } from '../lib/sports-schedule.ts';
 
 const now = Date.parse('2026-12-16T01:00:00Z'); // Dec 15, 8 PM ET
 const at = value => Date.parse(value);
@@ -44,4 +44,11 @@ test('the live provider requests tomorrow even when Eastern and UTC share the cu
     ['2026-12-15', '2026-12-16', '2026-12-17'],
     ['2026-12-15', '2026-12-16', '2026-12-17'],
   ]);
+});
+
+test('final dates use the Eastern kickoff day or the supplied calendar date', () => {
+  assert.equal(formatFinalGameDate({ kickoffAt: at('2026-12-17T01:00:00Z') }), 'Wed, Dec 16');
+  assert.equal(formatFinalGameDate({ gameDate: '2026-12-17' }), 'Thu, Dec 17');
+  assert.equal(formatFinalGameDate({ gameDate: '2026-02-30' }), null);
+  assert.equal(formatFinalGameDate({}), null);
 });

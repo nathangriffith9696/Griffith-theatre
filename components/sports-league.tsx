@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { leagueGames, simulateLeagueGame, type Game } from "../lib/sports"
-import { adjacentGameDate, easternGameDate, formatGameTip, liveLeagueSchedule } from "../lib/sports-schedule"
+import { adjacentGameDate, easternGameDate, formatFinalGameDate, formatGameDay, formatGameTip, liveLeagueSchedule } from "../lib/sports-schedule"
 import { nbaScoreSourceLabel, type NbaScoreSource, type ReleasedGame, type SportsFeed, type SportsSource } from "../lib/live-sports"
 import type { League } from "../lib/sports-branding"
 import type { Presentation } from "../lib/theatre"
@@ -10,9 +10,6 @@ import { TeamLogo, type BroadcastProps } from "./sports-broadcast"
 import styles from "./sports-league.module.css"
 
 const pageInterval = 14_000
-const simulatedDate = new Intl.DateTimeFormat("en-US", {
-  timeZone: "UTC", weekday: "short", month: "short", day: "numeric",
-})
 
 function usePageSize() {
   const ref = useRef<HTMLElement>(null)
@@ -39,6 +36,7 @@ type LeagueRow = {
   period: string | null
   clock: string | null
   tipTime?: string | null
+  finalDate?: string | null
   possession?: "away" | "home"
   overtime: boolean
   redZone: boolean
@@ -60,7 +58,7 @@ function LeagueTeam({ team, score, possession, scoreSide }: {
 }
 
 function LeagueMatchup({ row }: { row: LeagueRow }) {
-  const { game, status, period, clock, tipTime, overtime, redZone, possession, stale } = row
+  const { game, status, period, clock, tipTime, finalDate, overtime, redZone, possession, stale } = row
   const inPlay = status === "live" || status === "active"
   const showRedZone = inPlay && redZone
   const running = period ?? "In progress"
@@ -79,6 +77,7 @@ function LeagueMatchup({ row }: { row: LeagueRow }) {
         <span className={styles.period}>{statusLabel}</span>
         {inPlay && clock && <strong className={styles.clock} data-game-clock="">{clock}</strong>}
         {status === "upcoming" && tipTime && <strong className={styles.tipTime}>{tipTime}</strong>}
+        {status === "final" && finalDate && <strong className={styles.tipTime}>{finalDate}</strong>}
         {showRedZone && <span className={styles.redZone}>Red zone</span>}
         {stale && <span className={styles.stale}>Stale</span>}
       </div>
@@ -132,12 +131,14 @@ function LeagueBoard({ league, rows, elapsedMs, presentation, source, empty, sco
 export function SportsLeague({ game, elapsedMs, presentation, now }: BroadcastProps & { now: number }) {
   const others = leagueGames(game.league).filter(candidate => candidate.id !== game.id)
   const fixtures = others.length >= 5 ? others : [game, ...others]
-  const day = simulatedDate.format(new Date(adjacentGameDate(easternGameDate(now), 1)))
+  const today = easternGameDate(now)
+  const day = formatGameDay(adjacentGameDate(today, 1))
+  const finalDate = formatGameDay(today)
   const rows = fixtures.map((fixture, index) => {
     const snapshot = simulateLeagueGame(fixture, elapsedMs, index)
     const possession = snapshot.possession.id === fixture.away.id ? "away" : "home"
     const tipTime = snapshot.tipTime ? `${day}, ${snapshot.tipTime}` : null
-    return { ...snapshot, game: fixture, possession, tipTime } satisfies LeagueRow
+    return { ...snapshot, game: fixture, possession, tipTime, finalDate } satisfies LeagueRow
   })
   return <LeagueBoard league={game.league} rows={rows} elapsedMs={elapsedMs} presentation={presentation} source="simulation" />
 }
@@ -152,6 +153,7 @@ function releasedRow({ game, update, stale }: ReleasedGame, source: SportsSource
     homeScore: update?.homeScore ?? null,
     clock: source === "live" && game.league === "NBA" ? null : update?.clock ?? null,
     tipTime: game.kickoffAt === undefined ? null : formatGameTip(game.kickoffAt),
+    finalDate: update?.status === "final" ? formatFinalGameDate(game) : null,
     overtime: !!update?.period && /\bOT(?:[0-9]+)?\b|overtime/i.test(update.period),
     redZone: !!football && (football.direction === 1 ? football.yard >= 80 : football.yard <= 20),
     possession: football?.possession,

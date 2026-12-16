@@ -34,9 +34,10 @@ test('normalizes the documented NFL Games response without inventing field data 
   assert.equal(update.play, undefined);
 
   const final = normalizeBallDontLieGame('NFL', {
-    ...game, status_state: 'final', status: 'Final/OT', summary: 'Game recap.',
+    ...game, status_state: 'final', status: 'Final/OT', summary: 'Game recap.', date: '2026-12-06',
   });
   assert.equal(final.status, 'final');
+  assert.equal(final.game.gameDate, '2026-12-06');
   assert.equal(final.play, 'Game recap.');
   assert.equal(final.clock, null);
 });
