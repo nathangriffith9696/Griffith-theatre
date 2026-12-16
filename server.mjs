@@ -11,6 +11,7 @@ import { createCinemaCatalog } from './server/cinema-catalog.mjs';
 import { openStore } from './server/store.mjs';
 import { createNflMetaSelection, validateNflMetaKey } from './server/nflmeta-diagnostic.mjs';
 import { createNbaLiveProvider } from './server/nba-live-provider.mjs';
+import { createTvSyncSession } from './server/tv-sync.mjs';
 
 const dev = !process.argv.includes('--production');
 const hostname = process.env.HOST || '0.0.0.0';
@@ -66,7 +67,12 @@ const controller = createController(store, (packet) => io.emit('state', packet),
 const handleMedia = createMediaHandler(store, controller.refreshMedia);
 
 io.on('connection', (socket) => {
+  const syncTv = createTvSyncSession(controller.tvSyncContext, (broadcastDelay, now) =>
+    controller.handle({ type: 'settings', broadcastDelay }, socket.handshake.address, now).ok);
   socket.emit('state', controller.snapshot());
+  socket.on('tv-sync', (request, reply) => {
+    if (typeof reply === 'function') reply(syncTv(request));
+  });
   socket.on('snapshot', (reply) => {
     if (typeof reply === 'function') reply(controller.snapshot());
   });

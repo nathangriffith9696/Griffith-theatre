@@ -419,5 +419,5 @@ export function createController(store, onState, timeZone = 'America/New_York', 
     commit(next);
   }
 
-  return { snapshot, handle, refreshMedia, refreshCinemaCatalog, refreshLiveProvider: runtime.providerChanged, close: () => { clearTimeout(musicTimer); runtime.close(); } };
+  return { snapshot, handle, tvSyncContext: runtime.syncContext, refreshMedia, refreshCinemaCatalog, refreshLiveProvider: runtime.providerChanged, close: () => { clearTimeout(musicTimer); runtime.close(); } };
 }

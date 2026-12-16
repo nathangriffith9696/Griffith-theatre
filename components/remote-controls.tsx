@@ -7,6 +7,7 @@ import type { League } from '../lib/sports-branding'
 import { musicTracks } from '../lib/entertainment'
 import { screens, type Command, type Screen, type SportView, type TheatreState } from '../lib/theatre'
 import { CinemaControls } from './cinema-controls'
+import { TvSyncControls } from './tv-sync-controls'
 import styles from './remote.module.css'
 
 export const screenLabels: Record<Screen, string> = { left: 'Left TV', right: 'Right TV', table: 'Coffee table' }
@@ -157,6 +158,8 @@ function ShotChartControls({ sports, dispatch, disabled }: {
 function SportsControls({ state, dispatch, disabled }: { state: TheatreState; dispatch: Dispatch; disabled: boolean }) {
   const { sports, settings } = state
   const { source } = sports
+  const watchedId = sports.follow ? sports.gameId : sports.watchedId
+  const watched = watchedId ? sports.feed.games[watchedId]?.game : undefined
   return <div className={styles.form}>
     <div className={styles.segmented} role="group" aria-label="Sports source">
       {sources.map(({ value, label }) => <button key={value} type="button" aria-pressed={source === value} disabled={disabled}
@@ -196,6 +199,8 @@ function SportsControls({ state, dispatch, disabled }: { state: TheatreState; di
     {source === 'live' && sports.feed.nflMetaStatus &&
       <p className={styles.muted} role="status">{nflMetaStatus[sports.feed.nflMetaStatus]}</p>}
     <ShotChartControls sports={sports} dispatch={dispatch} disabled={disabled} />
+    {watched && (watched.league === 'NBA' || watched.league === 'NFL') &&
+      <TvSyncControls key={source + ':' + watched.id} game={watched} disabled={disabled} />}
     <DelayField key={settings.broadcastDelay} delay={settings.broadcastDelay} dispatch={dispatch} disabled={disabled} />
     {source === 'replay' && <ReplayControls replay={sports.replay} dispatch={dispatch} disabled={disabled} />}
   </div>
@@ -217,6 +222,8 @@ export function DelayField({ delay, dispatch, disabled }: { delay: number; dispa
     <label>Broadcast delay (seconds)
       <input type="number" min={0} max={180} step={0.1} required value={seconds} disabled={disabled} onChange={event => setSeconds(event.target.value)} />
     </label>
+    <input type="range" aria-label="Adjust broadcast delay" min={0} max={180} step={0.1}
+      value={seconds} disabled={disabled} onChange={event => setSeconds(event.target.value)} />
     <button className={styles.action} type="submit" disabled={disabled}>Apply delay</button>
   </form>
 }

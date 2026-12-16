@@ -151,6 +151,7 @@ export function createNbaLiveProvider({
     next = now() + interval;
     try {
       const payload = await get('scoreboard/todaysScoreboard_00.json', request.signal);
+      const receivedAt = now();
       if (request.signal.aborted) return;
       if (!Array.isArray(payload.scoreboard?.games)) throw new Error('Invalid NBA scoreboard');
       const updates = payload.scoreboard.games.map(normalizeGame).filter(Boolean);
@@ -164,7 +165,7 @@ export function createNbaLiveProvider({
       failures = 0;
       if (!request.signal.aborted) {
         failure = undefined;
-        receive({ league: 'NBA', status: 'ok', scoreSource: 'nba', updates, checkedAt: now() });
+        receive({ league: 'NBA', status: 'ok', scoreSource: 'nba', updates, receivedAt, checkedAt: now() });
       }
     } catch (error) {
       if (request.signal.aborted) return;

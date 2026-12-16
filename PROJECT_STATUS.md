@@ -76,6 +76,8 @@ Install and run as described in [Readme.md](Readme.md). Simulation and Developer
 
 ## Verification
 
+- **Sync to my TV** is available for NBA and NFL in Live and Developer Replay, in Follow Game and Custom. It uses existing server-side score observations and the remote’s synchronized clock. The phone sends the entered score pair, then applies the median of up to three valid samples when requested. Pending taps and samples are scoped to the watched game and score feed. Automated checks cover a 32-second estimate with a 20-second existing setting, late and skipped scores, a correction, a provider change, and a replay matchup switch while pending. Physical broadcast calibration remains unverified.
+
 - The production build, typecheck and all 48 automated tests passed with zero skips on Node.js 24. The suite verified synchronized 45-second NBA score and note release, late tune-in, correction withdrawal, and the existing shot-chart and football replay delays.
 - The Cavs production replay confirmed the full 45-second hold, one named marker after release and after refresh, team/player filters, the corrected marker, the overturned basket and the unplotted missing-coordinate attempt. The suite covers the iPhone-sized Chromium remote, four target TV resolutions, Game Day branding and field positions, playback progress, reconnection, SQLite restart, and ranged media operations. A foreground 1080p Chromium court smoke check verified rendering responsiveness without measuring sustained performance on TV hardware.
 - Additional Chromium smoke checks covered all eight mode transitions, display rotation, gallery management, a generated guest QR code, simulated timed lyrics, and the test countdown reaching zero.

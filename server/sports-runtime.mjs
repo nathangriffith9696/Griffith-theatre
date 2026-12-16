@@ -20,6 +20,10 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
   let diagnosticGame;
   let diagnosticDelay = 0;
   let diagnosticOwnsGame = false;
+  let syncGameId;
+  let syncGameLeague;
+  let syncVersion = 0;
+  let nbaScoreProvider;
 
   function setSource(source, now) {
     if (source === activeSource) return;
@@ -29,6 +33,10 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
     diagnosticGame = undefined;
     diagnosticOwnsGame = false;
     activeSource = source;
+    syncGameId = undefined;
+    syncGameLeague = undefined;
+    nbaScoreProvider = undefined;
+    syncVersion++;
     storyGameId = undefined;
     storyTunedAt = undefined;
     history = createSportsHistory();
@@ -59,6 +67,7 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
   function providerChanged() {
     if (activeSource !== 'live') return;
     generation++;
+    syncVersion++;
     lastPoll = -Infinity;
     markLiveAvailability();
     tick();
@@ -66,7 +75,7 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
 
   function advanceReplay(now) {
     while (cursor < replayFrames.length && replayFrames[cursor].at <= replayTime) {
-      history.ingest(replayFrames[cursor].updates, now);
+      history.ingest(replayFrames[cursor].updates, now, 'replay');
       cursor++;
     }
     if (cursor === replayFrames.length) replayPlaying = false;
@@ -102,7 +111,7 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
     const requestedGeneration = generation;
     try {
       const delivered = new Set();
-      const receive = ({ league, status, updates, checkedAt, scoreSource, primaryError }) => {
+      const receive = ({ league, status, updates, checkedAt, receivedAt, scoreSource, primaryError }) => {
         if (requestedGeneration !== generation || delivered.has(league)) return;
         delivered.add(league);
         history.markLeague(league, status, checkedAt, {
@@ -110,8 +119,10 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
           liveGames: league === 'NBA' && status === 'ok' ? updates.filter(update => update.status === 'active').length : undefined,
         });
         if (status === 'ok') {
+          if (league === 'NBA') nbaScoreProvider = scoreSource;
           history.ingest(updates.filter(({ game }) =>
-            !diagnosticOwnsGame || nflMeta.status !== 'tracking' || game.id !== diagnosticGame?.id), checkedAt ?? clock());
+            !diagnosticOwnsGame || nflMeta.status !== 'tracking' || game.id !== diagnosticGame?.id),
+          receivedAt ?? checkedAt ?? clock(), scoreSource ?? 'balldontlie');
           history.setActive(league, updates);
         }
         publish(clock());
@@ -144,7 +155,7 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
             period: status === 'active' && score.period > 0
               ? (score.period > 4 ? 'OT' : 'Q' + score.period) : null,
             awayScore: score.away_team.score, homeScore: score.home_team.score,
-          }], receivedAt);
+          }], receivedAt, 'nflmeta');
           publish(clock());
         });
       }
@@ -153,7 +164,11 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
   }
 
   function project(sports, delay, now) {
-    const watchedId = sports.follow ? sports.gameId ?? sports.watchedId : sports.watchedId;
+    const watchedId = sports.follow ? sports.gameId : sports.watchedId;
+    if (watchedId !== syncGameId) {
+      syncGameId = watchedId;
+      syncVersion++;
+    }
     const tableGame = activeSource === 'live' ? (sports.follow ? sports.gameId : sports.assignments.table.gameId) : undefined;
     const tableDelay = tableGame && tableGame === watchedId ? delay : 0;
     if (tableGame !== storyGameId || tableDelay !== storyDelay) {
@@ -165,6 +180,7 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
       watchedId, delay, now, storyId: storyGameId, storyTunedAt,
       pinnedIds: [sports.gameId, ...Object.values(sports.assignments).map(({ gameId }) => gameId)],
     });
+    syncGameLeague = watchedId ? feed.games[watchedId]?.game.league : undefined;
     if (activeSource === 'live') provider?.watch?.(watchedId, watchedId ? feed.games[watchedId]?.game : undefined);
     const selected = activeSource === 'live' && watchedId ? feed.games[watchedId]?.game : undefined;
     const watched = nflMeta && selected?.league === 'NFL' ? selected : undefined;
@@ -180,6 +196,13 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
 
   return {
     setSource, project, replay, providerChanged,
+    syncContext() {
+      if (!syncGameId) return null;
+      const feed = history.scoreFeed(syncGameId);
+      const provider = syncGameLeague === 'NBA' ? nbaScoreProvider : undefined;
+      const scores = provider && feed?.source !== provider ? [] : feed?.scores ?? [];
+      return { gameId: syncGameId, key: syncVersion + ':' + (feed?.version ?? 0) + ':' + (provider ?? ''), scores };
+    },
     replaySettings: () => ({ playing: replayPlaying, speed: replaySpeed }),
     close: () => setSource(undefined, clock()),
   };

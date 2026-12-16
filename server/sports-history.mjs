@@ -12,6 +12,7 @@ export function createSportsHistory() {
   const leagues = {};
   const activeByLeague = new Map();
   let pinned = new Set();
+  let scoreFeedVersion = 0;
 
   function markLeague(league, status, checkedAt, { scoreSource, primaryError, liveGames } = {}) {
     leagues[league] = { status, ...(checkedAt === undefined ? {} : { checkedAt }),
@@ -23,7 +24,7 @@ export function createSportsHistory() {
     activeByLeague.set(league, new Set(updates.filter(({ status }) => status !== 'final').map(({ game }) => game.id)));
   }
 
-  function ingest(updates, now = Date.now()) {
+  function ingest(updates, now = Date.now(), provider) {
     for (const [id, entry] of games) {
       if (!pinned.has(id) && now - entry.lastSeen > inactiveRetentionMs) games.delete(id);
     }
@@ -34,6 +35,30 @@ export function createSportsHistory() {
       const signature = JSON.stringify(normalized);
       const entry = games.get(game.id) ?? { history: [], margin: [] };
       entry.lastSeen = now;
+      if (provider && (game.league === 'NBA' || game.league === 'NFL')) {
+        const source = update.scoreSource ?? provider;
+        if (entry.scoreFeed?.source !== source) {
+          entry.scoreFeed = { source, version: ++scoreFeedVersion, scores: [] };
+        }
+        const { awayScore, homeScore } = update;
+        const scores = entry.scoreFeed.scores;
+        const previousScore = scores.at(-1);
+        if (update.status !== 'upcoming' && Number.isInteger(awayScore) && Number.isInteger(homeScore)) {
+          const changed = !previousScore || previousScore.away !== awayScore || previousScore.home !== homeScore;
+          if (changed) {
+            const corrected = Boolean(update.correction || (previousScore &&
+              (awayScore < previousScore.away || homeScore < previousScore.home)));
+            if (corrected) {
+              if (update.correction && previousScore) previousScore.corrected = true;
+              for (const score of scores) {
+                if (score.away > awayScore || score.home > homeScore) score.corrected = true;
+              }
+            }
+            scores.push({ away: awayScore, home: homeScore, at: now, corrected });
+            if (scores.length > maxObservations) scores.shift();
+          }
+        }
+      }
       if (signature === entry.signature) continue;
       entry.signature = signature;
       entry.update = normalized;
@@ -117,5 +142,5 @@ export function createSportsHistory() {
     return { leagues: { ...leagues }, choices, games: visible };
   }
 
-  return { ingest, markLeague, setActive, project };
+  return { ingest, markLeague, setActive, project, scoreFeed: id => games.get(id)?.scoreFeed };
 }

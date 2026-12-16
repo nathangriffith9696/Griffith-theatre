@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import { initialState, type Ack, type Command, type Packet, type TheatreState } from '@/lib/theatre'
+import type { TvSyncRequest, TvSyncResult } from '@/lib/tv-sync'
 
 type TheatreConnection = {
   state: TheatreState
@@ -10,6 +11,7 @@ type TheatreConnection = {
   ready: boolean
   hasSnapshot: boolean
   send: (command: Command) => Promise<Ack>
+  syncTv: (request: TvSyncRequest) => Promise<TvSyncResult>
   now: () => number
 }
 
@@ -90,8 +92,19 @@ export function TheatreProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
+  const syncTv = useCallback(async (request: TvSyncRequest): Promise<TvSyncResult> => {
+    const socket = socketRef.current
+    const retry = { status: 'retry', message: 'The theatre could not confirm the sample. Tap again after it reconnects.' } as const
+    if (!socket?.connected) return retry
+    try {
+      return await socket.timeout(3500).emitWithAck('tv-sync', request) ?? retry
+    } catch {
+      return retry
+    }
+  }, [])
+
   const now = useCallback(() => Date.now() + clockOffset.current, [])
-  const value = useMemo(() => ({ state, connected, ready, hasSnapshot, send, now }), [state, connected, ready, hasSnapshot, send, now])
+  const value = useMemo(() => ({ state, connected, ready, hasSnapshot, send, syncTv, now }), [state, connected, ready, hasSnapshot, send, syncTv, now])
 
   return <TheatreContext.Provider value={value}>{children}</TheatreContext.Provider>
 }
