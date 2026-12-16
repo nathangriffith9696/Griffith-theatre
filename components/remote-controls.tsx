@@ -218,13 +218,15 @@ const nflMetaStatus = {
 
 export function DelayField({ delay, dispatch, disabled }: { delay: number; dispatch: Dispatch; disabled: boolean }) {
   const [seconds, setSeconds] = useState(String(delay))
-  return <form className={styles.row} onSubmit={event => { event.preventDefault(); dispatch({ type: 'settings', broadcastDelay: Number(seconds) }) }}>
-    <label>Broadcast delay (seconds)
-      <input type="number" min={0} max={180} step={0.1} required value={seconds} disabled={disabled} onChange={event => setSeconds(event.target.value)} />
-    </label>
+  return <form className={styles.form} onSubmit={event => { event.preventDefault(); dispatch({ type: 'settings', broadcastDelay: Number(seconds) }) }}>
+    <div className={styles.row}>
+      <label>Broadcast delay (seconds)
+        <input type="number" min={0} max={180} step={0.1} required value={seconds} disabled={disabled} onChange={event => setSeconds(event.target.value)} />
+      </label>
+      <button className={styles.action} type="submit" disabled={disabled}>Apply delay</button>
+    </div>
     <input type="range" aria-label="Adjust broadcast delay" min={0} max={180} step={0.1}
       value={seconds} disabled={disabled} onChange={event => setSeconds(event.target.value)} />
-    <button className={styles.action} type="submit" disabled={disabled}>Apply delay</button>
   </form>
 }
 

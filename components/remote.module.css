@@ -115,7 +115,7 @@
 .form { display: grid; gap: 13px; }
 .form label { display: grid; gap: 6px; font-size: 13px; font-weight: 620; }
 .form input:not([type="checkbox"]), .form select { min-height: 44px; min-width: 0; width: 100%; padding: 9px 10px; color: var(--room-text); background: #111118; border: 1px solid #383647; border-radius: 9px; font: inherit; }
-.form input[type="range"] { accent-color: var(--room-strong); }
+.form input[type="range"] { accent-color: var(--room-strong); margin: 0; padding: 0; background: transparent; border: 0; }
 .form input[type="file"], .form input[type="checkbox"] { font: inherit; }
 .form label:has(input[type="checkbox"]) { display: flex; align-items: center; }
 .form input[type="checkbox"] { accent-color: var(--room-strong); }

@@ -91,7 +91,17 @@ test('the phone can sample and apply a replay score in Follow and change the Mai
   await phone.getByRole('button', { name: 'Game Day', exact: true }).click();
   await phone.getByRole('button', { name: 'Developer Replay', exact: true }).click();
   await phone.getByRole('combobox', { name: 'Matchup' }).selectOption('replay-bos-cle');
-  await phone.getByRole('spinbutton', { name: 'Broadcast delay (seconds)' }).fill('20');
+  const manualDelay = phone.getByRole('spinbutton', { name: 'Broadcast delay (seconds)' });
+  const slider = phone.getByRole('slider', { name: 'Adjust broadcast delay' });
+  for (const width of [320, 390]) {
+    await phone.setViewportSize({ width, height: 844 });
+    const [fieldBounds, sliderBounds] = await Promise.all([manualDelay.boundingBox(), slider.boundingBox()]);
+    assert.ok(fieldBounds && sliderBounds && fieldBounds.width > 60 &&
+      fieldBounds.y + fieldBounds.height <= sliderBounds.y, 'the manual field has room above the slider');
+    await manualDelay.tap();
+    assert.equal(await manualDelay.evaluate(field => field === document.activeElement), true);
+  }
+  await manualDelay.fill('20');
   await phone.getByRole('button', { name: 'Apply delay', exact: true }).click();
   const tap = phone.getByRole('button', { name: 'Score changed on my TV' });
   const score = async (away, home) => {
@@ -110,7 +120,7 @@ test('the phone can sample and apply a replay score in Follow and change the Mai
   await phone.getByText('The feed was behind your TV', { exact: false }).waitFor();
   await phone.getByRole('button', { name: 'Apply suggested delay' }).click();
   await phone.getByText('Applied delay:', { exact: false }).waitFor();
-  assert.equal(await phone.getByRole('slider', { name: 'Adjust broadcast delay' }).inputValue(), '0');
+  assert.equal(await slider.inputValue(), '0');
   const right = await open(browser, theatre.url, 'right');
   await right.locator('[data-league-game="replay-bos-cle"] [data-score-side="home"]').filter({ hasText: /^52$/ }).waitFor();
   await phone.getByRole('button', { name: 'Custom', exact: true }).click();
