@@ -36,6 +36,33 @@ test('TMDB search distinguishes years, shares lobby requests, and keeps the toke
   assert.equal(catalog.findMovie('tmdb-2').poster, 'https://image.tmdb.org/t/p/w780/example2.jpg');
 });
 
+test('Cinema preserves the entire poster when artwork and panel proportions differ', async t => {
+  const executablePath = await findChromium();
+  if (!executablePath) return t.skip('Chromium is needed for the Cinema layout.');
+  const server = await startTheatre(await createDataDirectory(t));
+  t.after(server.stop);
+  const browser = await chromium.launch({ executablePath });
+  t.after(() => browser.close());
+  const display = await browser.newPage({ viewport: { width: 720, height: 1280 } });
+  const poster = 'data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><rect width="600" height="900" fill="navy"/><text x="1" y="890" fill="white">Edge title</text></svg>'
+  );
+  await display.route('**/api/cinema/lobby', route => route.fulfill({
+    json: { movies: [{ id: 'tmdb-1', title: 'Edge Title', source: 'tmdb', poster }] },
+  }));
+  const phone = await open(browser, server.url, 'remote');
+  await display.goto(server.url + '/left');
+  await phone.getByRole('button', { name: 'Cinema', exact: true }).click();
+  const artwork = display.getByRole('img', { name: 'Edge Title poster' });
+  await artwork.waitFor();
+  await artwork.evaluate(image => image.decode());
+  assert.deepEqual(await artwork.evaluate(image => {
+    const backdrop = image.previousElementSibling;
+    return [image.naturalWidth, image.naturalHeight, image.clientWidth, image.clientHeight,
+      getComputedStyle(image).objectFit, getComputedStyle(backdrop).objectFit, backdrop.getAttribute('aria-hidden')];
+  }), [600, 900, 720, 1280, 'contain', 'cover', 'true']);
+});
+
 test('Cinema stays at zero for two real minutes, then syncs start, adjustment, refresh and end', { timeout: 160_000 }, async t => {
   const executablePath = await findChromium();
   if (!executablePath) return t.skip('Chromium is needed for the Cinema flow.');

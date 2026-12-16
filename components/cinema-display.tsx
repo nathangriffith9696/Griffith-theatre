@@ -20,7 +20,10 @@ export function MoviePoster({ movie, artworkOnly = false }: { movie: CinemaMovie
   const [failed, setFailed] = useState<string>()
   return <div className={styles.poster}>
     {movie.poster && failed !== movie.poster
-      ? <img src={movie.poster} alt={`${movie.title} poster`} onError={() => setFailed(movie.poster)} />
+      ? <>
+        {artworkOnly && <img className={styles.posterBackdrop} src={movie.poster} alt="" aria-hidden="true" />}
+        <img className={artworkOnly ? styles.posterArtwork : undefined} src={movie.poster} alt={`${movie.title} poster`} onError={() => setFailed(movie.poster)} />
+      </>
       : movie.art ? <div role="img" aria-label={`${movie.title} poster`} className={`${demoStyle.art} ${demoStyle[movie.art]}`} />
         : artworkOnly ? null : <span>Poster unavailable</span>}
   </div>
