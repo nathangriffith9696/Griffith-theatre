@@ -46,25 +46,71 @@ if (process.env.GRIFFITH_NFLMETA_GAME === 'active') {
   });
 }
 
-if (!['empty', 'partial', 'mixed', 'quarter'].includes(scenario)) throw new Error('Select a test feed scenario.');
+const nbaId = id => `002260${String(id).padStart(4, '0')}`;
+const cavsId = nbaId(220);
+const kickoff = '2026-12-15T00:00:00Z';
+let playCalls = 0;
+let boxCalls = 0;
+function officialGame(data) {
+  const team = side => ({
+    teamTricode: data[side + '_team'].abbreviation,
+    score: data[side + '_team_score'],
+    periods: [1, 2, 3].flatMap(period => Number.isInteger(data[side + '_q' + period])
+      ? [{ period, score: data[side + '_q' + period] }] : []),
+  });
+  return {
+    gameId: nbaId(data.id), gameStatus: 2, gameStatusText: data.status,
+    period: data.period, gameTimeUTC: kickoff, homeTeam: team('home'), awayTeam: team('visitor'),
+  };
+}
+function officialScoreboard() {
+  if (scenario === 'empty') return [];
+  if (scenario === 'quarter') return [officialGame({
+    ...nba[0], status: '3rd Qtr', period: 3, visitor_team_score: 75, home_team_score: 82,
+    visitor_q1: 25, home_q1: 33, visitor_q2: 30, home_q2: 35, visitor_q3: 20, home_q3: 14,
+  })];
+  if (scenario === 'nba-reconnect') return [officialGame({ ...nba[1], status: '1st Qtr', period: 1 }),
+    officialGame({ ...nba[0], status: '1st Qtr', period: 1, home_team_score: 51 + Math.min(playCalls, 3) })];
+  return nba.map(officialGame);
+}
+
+function nbaResponse(url) {
+  if (url.pathname.endsWith('/scoreboard/todaysScoreboard_00.json')) {
+    return Response.json({ scoreboard: { games: officialScoreboard() } });
+  }
+  if (scenario === 'nba-reconnect' && url.pathname.endsWith(`/boxscore/boxscore_${cavsId}.json`)) {
+    const game = officialGame(nba[0]);
+    game.homeTeam.players = [{ personId: 45, name: 'Donovan Mitchell', statistics: { points: ++boxCalls } }];
+    game.awayTeam.players = [];
+    return Response.json({ game });
+  }
+  if (scenario === 'nba-reconnect' && url.pathname.endsWith(`/playbyplay/playbyplay_${cavsId}.json`)) {
+    playCalls++;
+    if (playCalls === 2) return Response.json({}, { status: 503 });
+    const shot = (actionNumber, x) => ({
+      actionNumber, actionType: '2pt', isFieldGoal: 1, teamTricode: 'CLE',
+      personId: 45, playerName: 'Donovan Mitchell', shotResult: 'Made', side: 'right', x, y: 40,
+    });
+    const actions = playCalls === 1 ? [shot(1, 90)] : [shot(1, 90), shot(2, 85)];
+    return Response.json({ game: { gameId: cavsId, actions } });
+  }
+  return new Response(null, { status: 404 });
+}
+
+if (!['empty', 'partial', 'mixed', 'quarter', 'nba-reconnect'].includes(scenario)) throw new Error('Select a test feed scenario.');
 
 globalThis.fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
+  if (url.hostname === 'cdn.nba.com') return Promise.resolve(nbaResponse(url));
   if (url.hostname !== 'api.balldontlie.io') return realFetch(input, init);
   const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
   if (headers.get('authorization') !== testKey) return Promise.resolve(Response.json({ error: 'fixture authentication failed' }, { status: 401 }));
   if (url.pathname === '/nfl/v1/games' && scenario === 'partial') {
     return Promise.resolve(Response.json({ error: 'fixture outage' }, { status: 503 }));
   }
-  if (url.pathname !== '/nfl/v1/games' && url.pathname !== '/v1/games') {
+  if (url.pathname !== '/nfl/v1/games') {
     return Promise.resolve(Response.json({ error: 'unexpected endpoint in Games fixture' }, { status: 404 }));
   }
-  const data = url.pathname === '/v1/games'
-    ? scenario === 'empty' ? [] : scenario === 'quarter' ? [{
-      ...nba[0], status: '3rd Qtr', period: 3, time: 'Q3 6:11',
-      visitor_team_score: 75, home_team_score: 82,
-      visitor_q1: 25, home_q1: 33, visitor_q2: 30, home_q2: 35, visitor_q3: 20, home_q3: 14,
-    }] : nba
-    : scenario === 'mixed' ? nfl : [];
+  const data = scenario === 'mixed' ? nfl : [];
   return Promise.resolve(Response.json({ data, meta: { next_cursor: null } }));
 };

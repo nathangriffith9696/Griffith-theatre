@@ -61,19 +61,19 @@ for (const scenario of ['empty', 'partial']) {
     } else {
       await visible(phone.getByText(/NFL live data is temporarily unavailable/));
       assert.equal(await phone.getByText('No live games available.', { exact: true }).count(), 0);
-      await picker.locator('option[value="bdl-nba-220"]').waitFor({ state: 'attached' });
+      await picker.locator('option[value="0022600220"]').waitFor({ state: 'attached' });
       const grouped = await picker.locator('optgroup').evaluateAll((groups) => groups.map((group) => [group.label, Array.from(group.children, (option) => option.value)]));
-      assert.deepEqual(grouped, [['Basketball · NBA', ['bdl-nba-220', 'bdl-nba-221']]]);
+      assert.deepEqual(grouped, [['Basketball · NBA', ['0022600220', '0022600221']]]);
       assert.equal(await picker.inputValue(), '', 'live games are never preselected');
       const table = await open(browser, theatre.url, 'table', { viewport: { width: 1280, height: 720 } });
-      await picker.selectOption('bdl-nba-220');
+      await picker.selectOption('0022600220');
       await visible(table.getByText('Halftime', { exact: true }).first());
       await visible(table.locator('[data-nba-table-scoring]'));
-      await expectScore(table.locator(gameSelector('bdl-nba-220')), 51);
+      await expectScore(table.locator(gameSelector('0022600220')), 51);
       assert.equal(await table.locator('[data-shot-id]').count(), 0);
-      await picker.selectOption('bdl-nba-221');
+      await picker.selectOption('0022600221');
       await visible(table.getByText(/^(?:OT|Overtime)/).first());
-      await expectScore(table.locator(gameSelector('bdl-nba-221')), 110);
+      await expectScore(table.locator(gameSelector('0022600221')), 110);
       assert.ok(!(await phone.locator('body').innerText()).includes('fixture-only-sports-key'));
     }
   });

@@ -13,8 +13,8 @@ export function sportsSourceName(source: SportsSource) {
   return source === "replay" ? "Developer Replay" : source === "live" ? "Live data" : "Simulated data"
 }
 
-function FeedLabel({ source, stale }: { source: SportsSource; stale: boolean }) {
-  return <p className={styles.feed} data-stale={stale}>{sportsSourceName(source)}{stale && <span>Stale</span>}</p>
+function FeedLabel({ source, stale, nba }: { source: SportsSource; stale: boolean; nba: boolean }) {
+  return <p className={styles.feed} data-stale={stale}>{nba && source === "live" ? "NBA.com" : sportsSourceName(source)}{stale && <span>Stale</span>}</p>
 }
 
 function TeamScore({ update, side }: { update: SportsGameUpdate; side: "away" | "home" }) {
@@ -296,7 +296,7 @@ export function SportsLiveView({ released, view, source, now, shotFilter = "all"
   const { game, update, stale } = released
   if (!update) return (
     <section className={styles.sync} aria-label="Syncing to broadcast">
-      <FeedLabel source={source} stale={stale} />
+      <FeedLabel source={source} stale={stale} nba={game.league === "NBA"} />
       <div className={styles.syncTeams}>
         <TeamLogo team={game.away} alternate /><span>at</span><TeamLogo team={game.home} alternate />
       </div>
@@ -313,7 +313,7 @@ export function SportsLiveView({ released, view, source, now, shotFilter = "all"
   const nbaStats = game.league === "NBA" && view === "stats"
   return (
     <section className={styles.live} data-live-layout={wide ? "visual" : nbaStats && update.nbaBox ? "nba-stats" : view} data-live-postgame={final ? "" : undefined} aria-label={`${game.away.fullName} at ${game.home.fullName}`}>
-      <header className={styles.header}><h2>{final ? "Game summary" : game.league}</h2><FeedLabel source={source} stale={stale} /></header>
+      <header className={styles.header}><h2>{final ? "Game summary" : game.league}</h2><FeedLabel source={source} stale={stale} nba={game.league === "NBA"} /></header>
       {wide && (game.sport === "football"
         ? <LiveFootball update={update} releasedAt={released.releasedAt} now={now} />
         : <LiveBasketball update={update} released={released} now={now} filter={shotFilter} />)}

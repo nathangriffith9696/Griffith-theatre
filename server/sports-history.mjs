@@ -4,6 +4,8 @@ const historyWindowMs = 30 * 60_000;
 const maxObservations = 720;
 const inactiveRetentionMs = 24 * 60 * 60_000;
 const footballPlayHoldMs = 1250;
+const selectable = ({ game, status }) => status === 'active' ||
+  (status === 'upcoming' && game.league === 'NBA' && /^\d{10}$/.test(game.id));
 
 export function createSportsHistory() {
   const games = new Map();
@@ -16,7 +18,7 @@ export function createSportsHistory() {
   }
 
   function setActive(league, updates) {
-    activeByLeague.set(league, new Set(updates.filter((item) => item.status === 'active').map((item) => item.game.id)));
+    activeByLeague.set(league, new Set(updates.filter(selectable).map((item) => item.game.id)));
   }
 
   function ingest(updates, now = Date.now()) {
@@ -79,8 +81,8 @@ export function createSportsHistory() {
         (entry.update.status === 'active' && (listed === false ||
           (listed !== undefined && now - entry.lastSeen > 120_000)));
       if (id === watchedId
-        ? (update?.status ?? entry.history[0].update.status) === 'active'
-        : entry.update.status === 'active' && listed !== false) choices.push(game);
+        ? selectable(update ?? entry.history[0].update)
+        : selectable(entry.update) && listed !== false) choices.push(game);
 
       const margin = entry.margin.filter(({ at }) => at <= now - heldFor);
       let story;

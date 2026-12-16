@@ -10,6 +10,7 @@ import { createCredentialSettings } from './server/credential-settings.mjs';
 import { createCinemaCatalog } from './server/cinema-catalog.mjs';
 import { openStore } from './server/store.mjs';
 import { createNflMetaSelection, validateNflMetaKey } from './server/nflmeta-diagnostic.mjs';
+import { createNbaLiveProvider } from './server/nba-live-provider.mjs';
 
 const dev = !process.argv.includes('--production');
 const hostname = process.env.HOST || '0.0.0.0';
@@ -59,7 +60,8 @@ const io = new Server(server, {
   maxHttpBufferSize: 32 * 1024,
   allowRequest: (request, accept) => accept(null, requestHasLocalOrigin(request)),
 });
-const credentials = createSportsCredentials(dataDirectory, process.env.BALLDONTLIE_API_KEY, () => controller.refreshLiveProvider());
+const nba = createNbaLiveProvider({ playByPlay: process.env.THEATRE_NBA_PLAY_BY_PLAY === '1' });
+const credentials = createSportsCredentials(dataDirectory, process.env.BALLDONTLIE_API_KEY, () => controller.refreshLiveProvider(), nba);
 const controller = createController(store, (packet) => io.emit('state', packet), process.env.THEATRE_TIME_ZONE, { liveProvider: credentials.provider, nflMeta, findCinemaMovie: id => cinemaCatalog.findMovie(id) });
 const handleMedia = createMediaHandler(store, controller.refreshMedia);
 

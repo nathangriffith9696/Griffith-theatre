@@ -30,7 +30,7 @@ export function NbaTableScoring({ update, released }: { update: SportsGameUpdate
     </figure>
     <div className={styles.sideline}>
       <div className={styles.gameScore} aria-label="Overall game score">
-        <div className={styles.gameLabel}><strong>{update.status === 'final' ? 'Final' : period ?? 'In progress'}</strong><span>Game score{released.stale ? ' · Stale' : ''}</span></div>
+        <div className={styles.gameLabel}><strong>{update.status === 'final' ? 'Final' : period ?? 'In progress'}</strong><span>NBA.com{released.stale ? ' · Stale' : ''}</span></div>
         {sides.map(side => <div key={side} className={styles.team}><TeamLogo team={game[side]} alternate /><span>{game[side].code}</span><strong data-score-side={side}>{(side === 'away' ? update.awayScore : update.homeScore) ?? '–'}</strong></div>)}
       </div>
       <div className={styles.splits}>

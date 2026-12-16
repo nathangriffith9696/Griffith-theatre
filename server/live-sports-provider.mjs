@@ -158,9 +158,10 @@ function retryAfter(value, now) {
   return Number.isFinite(date) ? Math.max(0, date - now) : 0;
 }
 
-export function createLiveSportsProvider({ key, fetchImpl = fetch, now = Date.now } = {}) {
+export function createLiveSportsProvider({ key, fetchImpl = fetch, now = Date.now, onlyNfl = false } = {}) {
   const apiKey = typeof key === 'string' ? key.trim() : '';
-  const schedules = new Map(leagueNames.map(league => [league, { next: 0, failures: 0 }]));
+  const enabledLeagues = onlyNfl ? ['NFL'] : leagueNames;
+  const schedules = new Map(enabledLeagues.map(league => [league, { next: 0, failures: 0 }]));
   let batch;
   let reportedUnconfigured = false;
   let rateLimitedUntil = 0;
@@ -212,13 +213,13 @@ export function createLiveSportsProvider({ key, fetchImpl = fetch, now = Date.no
     if (!apiKey) {
       if (reportedUnconfigured) return [];
       reportedUnconfigured = true;
-      const results = leagueNames.map(league => ({ league, status: 'unconfigured', updates: [], checkedAt }));
+      const results = enabledLeagues.map(league => ({ league, status: 'unconfigured', updates: [], checkedAt }));
       results.forEach(result => onResult(result));
       return results;
     }
 
     if (batch || checkedAt < rateLimitedUntil) return [];
-    const due = leagueNames.filter(league => schedules.get(league).next <= checkedAt);
+    const due = enabledLeagues.filter(league => schedules.get(league).next <= checkedAt);
     if (!due.length) return [];
     const abort = new AbortController();
     batch = abort;

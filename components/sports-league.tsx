@@ -95,7 +95,8 @@ function LeagueBoard({ league, rows, elapsedMs, presentation, source, empty }: {
   const page = Math.floor(Math.max(elapsedMs, 0) / pageInterval) % pageCount
   const first = Math.min(page * pageSize, Math.max(0, rows.length - pageSize))
   const shown = rows.slice(first, first + pageSize)
-  const sourceLabel = source === "simulation" ? "Simulated data" : source === "replay" ? "Developer Replay" : "Live data"
+  const sourceLabel = source === "simulation" ? "Simulated data" : source === "replay" ? "Developer Replay"
+    : league === "NBA" ? "NBA.com" : "Live data"
 
   return (
     <section ref={ref} className={styles.league} data-sports-league={league} data-presentation={presentation} aria-label={`${league} scoreboard`}>

@@ -50,9 +50,10 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
   }
 
   function markLiveAvailability() {
-    const configured = provider && (provider.configured?.() ?? true);
-    const status = configured ? 'loading' : 'unconfigured';
-    for (const league of ['NFL', 'NBA']) history.markLeague(league, status);
+    for (const league of ['NFL', 'NBA']) {
+      const configured = provider && (provider.configured?.(league) ?? true);
+      history.markLeague(league, configured ? 'loading' : 'unconfigured');
+    }
   }
 
   function providerChanged() {
@@ -150,6 +151,7 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
 
   function project(sports, delay, now) {
     const watchedId = sports.follow ? sports.gameId ?? sports.watchedId : sports.watchedId;
+    if (activeSource === 'live') provider?.watch?.(watchedId);
     const tableGame = activeSource === 'live' ? (sports.follow ? sports.gameId : sports.assignments.table.gameId) : undefined;
     const tableDelay = tableGame && tableGame === watchedId ? delay : 0;
     if (tableGame !== storyGameId || tableDelay !== storyDelay) {

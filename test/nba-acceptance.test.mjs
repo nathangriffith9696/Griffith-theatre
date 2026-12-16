@@ -31,7 +31,10 @@ async function startBrowser(context, executablePath, scenario) {
   const directory = await createDataDirectory(context);
   const theatre = await startTheatre(directory, scenario ? {
     nodeArgs: ['--import', fileURLToPath(new URL('./mock-live-provider.mjs', import.meta.url))],
-    env: { BALLDONTLIE_API_KEY: 'fixture-only-sports-key', GRIFFITH_SPORTS_TEST_FEED: scenario },
+    env: {
+      BALLDONTLIE_API_KEY: 'fixture-only-sports-key', GRIFFITH_SPORTS_TEST_FEED: scenario,
+      THEATRE_NBA_PLAY_BY_PLAY: scenario === 'nba-reconnect' ? '1' : '',
+    },
   } : undefined);
   context.after(theatre.stop);
   const browser = await chromium.launch({ executablePath });
@@ -52,7 +55,7 @@ test('Live NBA hides the period clock on all views while Live NFL still displays
   ]);
   await phone.getByRole('button', { name: 'Game Day', exact: true }).click();
   const picker = phone.getByRole('combobox', { name: /^Matchup/ });
-  const nba = 'bdl-nba-221';
+  const nba = '0022600221';
   const nfl = 'bdl-nfl-110';
   await picker.selectOption(nba);
   await Promise.all([
@@ -83,7 +86,7 @@ test('mid-Q3 table separates the quarter winner from the overall leader', { time
     open(browser, theatre.url, 'table', tableSettings),
   ]);
   await phone.getByRole('button', { name: 'Game Day', exact: true }).click();
-  await phone.getByRole('combobox', { name: /^Matchup/ }).selectOption('bdl-nba-220');
+  await phone.getByRole('combobox', { name: /^Matchup/ }).selectOption('0022600220');
   await visible(table.getByText('3rd quarter scoring', { exact: true }));
   const story = table.locator('[data-nba-score-story]');
   await visible(story.getByText('Boston has cut Cleveland’s halftime lead from 13 to 7.', { exact: true }));
@@ -209,4 +212,46 @@ test('Cavs replay holds the score, player totals, and shot for 45 seconds across
   await scoresAre(53);
   assert.equal(await table.locator(marker('cle-bos-shot-4')).count(), 0);
   assert.equal(await table.locator('[data-shot-id]').count(), 2);
+});
+
+test('NBA selection follows the exact Cavs ID through a shot outage, TV refresh and Custom assignment', { timeout: 65_000 }, async context => {
+  const executablePath = await findChromium();
+  if (!executablePath) return context.skip('A Chromium installation is needed for the NBA integration tests.');
+  const { theatre, browser } = await startBrowser(context, executablePath, 'nba-reconnect');
+  const observations = observeStates(io(theatre.url), context);
+  const [phone, left, table] = await Promise.all([
+    open(browser, theatre.url, 'remote', phoneSettings),
+    open(browser, theatre.url, 'left', portraitSettings),
+    open(browser, theatre.url, 'table', tableSettings),
+  ]);
+  const cavsId = '0022600220';
+  const otherId = '0022600221';
+  await phone.getByRole('button', { name: 'Game Day', exact: true }).click();
+  const picker = phone.getByRole('combobox', { name: /^Matchup/ });
+  await picker.locator(`option[value="${otherId}"]`).waitFor({ state: 'attached' });
+  await picker.selectOption(cavsId);
+  const forCavs = state => state.sports.feed.games[cavsId]?.update;
+  await observations.wait(({ state }) => state.sports.gameId === cavsId && forCavs(state)?.shots?.length === 1);
+  await visible(left.locator(`${game(cavsId)} ${points('45')}`));
+  await visible(table.locator(`${game(cavsId)} ${marker('1')}`));
+
+  const outage = await observations.wait(({ state }) =>
+    forCavs(state)?.nbaBox?.home.players[0]?.points === 2, 20_000);
+  assert.equal(outage.state.sports.gameId, cavsId);
+  assert.deepEqual(forCavs(outage.state).shots.map(shot => shot.id), ['1']);
+  await table.reload();
+  await visible(table.locator(`${game(cavsId)} ${marker('1')}`));
+  await visible(table.locator(`${game(cavsId)} ${marker('2')}`), 20_000);
+  await visible(left.locator(game(cavsId)));
+  assert.equal(await picker.inputValue(), cavsId);
+  assert.equal(await table.locator(game(otherId)).count(), 0);
+
+  await phone.getByRole('button', { name: 'Custom', exact: true }).click();
+  await phone.getByRole('combobox', { name: /^Left TV matchup/ }).selectOption(otherId);
+  await phone.getByRole('combobox', { name: /^Coffee table matchup/ }).selectOption(cavsId);
+  await visible(left.locator(game(otherId)));
+  await visible(table.locator(`${game(cavsId)} ${marker('2')}`));
+  const custom = await observations.wait(({ state }) => state.sports.assignments.left.gameId === otherId &&
+    state.sports.assignments.table.gameId === cavsId);
+  assert.equal(custom.state.sports.watchedId, cavsId);
 });

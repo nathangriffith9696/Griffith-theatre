@@ -59,8 +59,8 @@ The custom Node server accepts commands, validates updates, and sends authoritat
 
 ## Live Game Day setup
 
-1. Create a free BALLDONTLIE account and copy its API key from the account dashboard. The NFL and NBA Games endpoints are available on the free plan. Do not activate a trial or paid tier for this setup.
-2. Start the production server with `npm start`, then open `/settings` and enter the key under **Live sports API key**. Select **Save API key**. The key takes effect without a restart.
+1. Create a free BALLDONTLIE account and copy its API key from the account dashboard. The NFL Games endpoint is available on the free plan. Do not activate a trial or paid tier for this setup.
+2. Start the production server with `npm start`, then open `/settings` and enter the key under **Live sports → BALLDONTLIE API key**. Select **Save API key**. The key takes effect without a restart.
 3. The key is stored on that theatre host in its local data directory. Settings only shows the key source. An existing `BALLDONTLIE_API_KEY` environment variable works as a fallback when there is no saved key.
 4. Open `/remote` on the phone and choose **Game Day → Live**. Pick a game under **Matchup** in Follow Game. In Custom Mode, set **Main TV matchup** and assign each display independently.
 5. Set **Broadcast delay** between 0 and 180 seconds using the same broadcast you watch on the main TV. The watched game displays the newest observation received at least that many seconds earlier. Other matchups update as soon as the server receives them. Polling cadence and upstream feed latency also affect the match with your TV.
@@ -68,7 +68,9 @@ The custom Node server accepts commands, validates updates, and sends authoritat
 
 **Developer Replay** uses labeled local fixtures. Use play, pause, next play and the speed selector to exercise field position, shot charts, and delayed results without a key. Replay speed changes when observations arrive. Spoiler delay still uses real elapsed time from receipt.
 
-The Live NBA displays show the score and period without a running clock. The free Games feed supplies scoring splits and an observed scoring-margin chart. Individual player stats and shot locations can be explored with the **Celtics at Cavaliers** Developer Replay fixture. Use **Shot chart filter** on the remote to show both teams, one team, or a player when their details are available.
+NBA discovery and scores come from the NBA.com live ScoreBoard documented by nba_api. It needs no BALLDONTLIE key. Choose a matchup in **Game Day → Live**. The server stores its exact NBA game ID, including leading zeros. Follow Game uses that selection on the left TV and coffee table. Custom Mode uses each display’s explicit assignment. The watched game's BoxScore uses the same ID. If the NBA CDN is unavailable, the app shows the feed status and retains the selected game and any previously received data for the current session.
+
+The PlayByPlay adapter uses the same ID when enabled. Enable `THEATRE_NBA_PLAY_BY_PLAY=1` on a host with permission for the intended play-by-play display. NBA Statistics Terms §9(vi) restricts live and archived play-by-play depictions. The NBA Stats contact is **NBASTATS@NBA.com**. A temporary shot-feed error keeps the last received markers while scores and available box stats continue. **Celtics at Cavaliers** in Developer Replay offers a local shot chart and box score. [nba_api live documentation](https://github.com/swar/nba_api/tree/master/docs/nba_api/live/endpoints) · [NBA terms](https://www.nba.com/termsofuse#nba-statistics) · [NBA Stats contact](https://www.nba.com/stats/help)
 
 ### NFLMeta field diagnostic
 
