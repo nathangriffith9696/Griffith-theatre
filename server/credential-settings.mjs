@@ -3,7 +3,7 @@ import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requestHasLocalOrigin } from './media.mjs';
 
-export function createCredentialSettings({ directory, filename, environmentKey, endpoint, changed }) {
+export function createCredentialSettings({ directory, filename, environmentKey, endpoint, changed, validate }) {
   const path = join(directory, filename);
   const fallback = environmentKey?.trim();
   let saved;
@@ -14,6 +14,7 @@ export function createCredentialSettings({ directory, filename, environmentKey, 
   }
   const read = () => saved ?? fallback;
   const status = () => ({ source: saved ? 'settings' : fallback ? 'environment' : 'none' });
+  let mutation = 0;
 
   function save(key) {
     if (key === saved) return;
@@ -61,6 +62,12 @@ export function createCredentialSettings({ directory, filename, environmentKey, 
         return reply(400, { error: 'Enter a valid API key.' });
       }
       if (!/^[!-~]{1,512}$/.test(key)) return reply(400, { error: 'Enter a valid API key.' });
+    }
+    const attempt = ++mutation;
+    if (key && validate) {
+      const failure = await validate(key);
+      if (attempt !== mutation) return reply(409, { error: 'The key settings changed. Try again.' });
+      if (failure) return reply(failure.status, { error: failure.error });
     }
     save(key);
     return reply(200, status());

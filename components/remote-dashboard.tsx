@@ -193,7 +193,13 @@ export function RemoteDashboard({ page }: { page: 'remote' | 'settings' }) {
           </div></Section>
         </div>
         <SportsBrandingSettings settings={state.settings} dispatch={dispatch} disabled={disabled} />
-        <Section title="Live sports API key" icon="sports"><CredentialSettings endpoint="/api/settings/sports-key" label="BALLDONTLIE API key" name="API key" /></Section>
+        <Section title="Live sports" icon="sports">
+          <CredentialSettings endpoint="/api/settings/sports-key" label="BALLDONTLIE API key" name="API key" />
+          <section className={styles.form} aria-labelledby="nflmeta-settings-heading">
+            <h3 id="nflmeta-settings-heading">NFLMeta</h3>
+            <CredentialSettings endpoint="/api/settings/nflmeta-key" label="NFLMeta API key" name="API key" testOnSave />
+          </section>
+        </Section>
         <Section title="Cinema posters" icon="cinema">
           <CredentialSettings endpoint="/api/settings/tmdb-token" label="TMDB API Read Access Token" name="TMDB token" />
         </Section>

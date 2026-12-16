@@ -8,6 +8,33 @@ const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min
 const isPlay = row => integer(row?.play_number, 0, Number.MAX_SAFE_INTEGER) &&
   typeof row.play_type === 'string' && !markers.has(row.play_type);
 
+export async function validateNflMetaKey(key, gameId, fetchImpl = fetch) {
+  // The documented Free endpoint charges one row per game returned and zero
+  // rows for an empty result. Narrow to the configured game when available.
+  const url = new URL('live-scores?phase=in', api);
+  if (integer(gameId, 1, 2147483647)) url.searchParams.set('game_id', String(gameId));
+  const unavailable = { status: 503, error: 'NFLMeta is temporarily unavailable. Try again later.' };
+  try {
+    const response = await fetchImpl(url, {
+      headers: { 'X-NFLMeta-Key': key }, signal: AbortSignal.timeout(8000), redirect: 'error',
+    });
+    if (response.ok && Array.isArray((await response.json()).data)) return;
+    if (!response.ok) await response.body?.cancel().catch(() => {});
+    if (response.status === 401 || response.status === 403) {
+      return { status: 422, error: 'NFLMeta rejected this API key.' };
+    }
+    if (response.status === 402) {
+      return { status: 422, error: 'NFLMeta says this key needs activation. Check your NFLMeta account.' };
+    }
+    if (response.status === 429) {
+      return { status: 429, error: 'NFLMeta request or quota limit reached. Try again after it resets.' };
+    }
+  } catch {
+    return unavailable;
+  }
+  return unavailable;
+}
+
 export function createNflMetaDiagnostic(gameId, { mode = 'live' } = {}) {
   const plays = new Map();
   let firstResponse = true;

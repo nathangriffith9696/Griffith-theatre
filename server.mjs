@@ -9,7 +9,7 @@ import { createTeamLogoHandler } from './server/team-logos.mjs';
 import { createCredentialSettings } from './server/credential-settings.mjs';
 import { createCinemaCatalog } from './server/cinema-catalog.mjs';
 import { openStore } from './server/store.mjs';
-import { createNflMetaWatcher } from './server/nflmeta-diagnostic.mjs';
+import { createNflMetaWatcher, validateNflMetaKey } from './server/nflmeta-diagnostic.mjs';
 
 const dev = !process.argv.includes('--production');
 const hostname = process.env.HOST || '0.0.0.0';
@@ -32,9 +32,28 @@ const cinemaCredentials = createCredentialSettings({
   },
 });
 let cinemaCatalog = createCinemaCatalog({ token: cinemaCredentials.read() });
+const nflMetaGameId = Number(process.env.NFLMETA_GAME_ID);
+const watchedId = process.env.NFLMETA_WATCHED_ID;
+const nflMetaCredentials = createCredentialSettings({
+  directory: dataDirectory, filename: 'nflmeta.key', endpoint: '/api/settings/nflmeta-key',
+  environmentKey: process.env.NFLMETA_API_KEY,
+  validate: key => validateNflMetaKey(key, nflMetaGameId),
+  changed(key) {
+    nflMetaWatcher?.stop();
+    nflMetaWatcher = createNflMetaWatcher({ key, gameId: nflMetaGameId, watchedId });
+  },
+});
+let nflMetaWatcher = createNflMetaWatcher({ key: nflMetaCredentials.read(), gameId: nflMetaGameId, watchedId });
+const nflMeta = {
+  get watchedId() { return nflMetaWatcher?.watchedId; },
+  poll: (...args) => nflMetaWatcher?.poll(...args),
+  stop: () => nflMetaWatcher?.stop(),
+};
 const server = createServer(async (request, response) => {
   try {
-    if (await cinemaCredentials.handle(request, response) || await cinemaCatalog.handle(request, response) || await credentials.handle(request, response) || await handleTeamLogo(request, response) || await handleMedia(request, response)) return;
+    if (await cinemaCredentials.handle(request, response) || await cinemaCatalog.handle(request, response) ||
+        await credentials.handle(request, response) || await nflMetaCredentials.handle(request, response) ||
+        await handleTeamLogo(request, response) || await handleMedia(request, response)) return;
     await handleNext(request, response);
   } catch (error) {
     console.error('HTTP request failed', error.code ?? error.name);
@@ -50,10 +69,6 @@ const io = new Server(server, {
   allowRequest: (request, accept) => accept(null, requestHasLocalOrigin(request)),
 });
 const credentials = createSportsCredentials(dataDirectory, process.env.BALLDONTLIE_API_KEY, () => controller.refreshLiveProvider());
-const nflMeta = createNflMetaWatcher({
-  key: process.env.NFLMETA_API_KEY, gameId: Number(process.env.NFLMETA_GAME_ID),
-  watchedId: process.env.NFLMETA_WATCHED_ID,
-});
 const controller = createController(store, (packet) => io.emit('state', packet), process.env.THEATRE_TIME_ZONE, { liveProvider: credentials.provider, nflMeta, findCinemaMovie: id => cinemaCatalog.findMovie(id) });
 const handleMedia = createMediaHandler(store, controller.refreshMedia);
 

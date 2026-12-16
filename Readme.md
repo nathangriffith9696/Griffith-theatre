@@ -72,7 +72,11 @@ The Live NBA displays show the score and period without a running clock. The fre
 
 ### NFLMeta field diagnostic
 
-For a private one-game evaluation, set `NFLMETA_API_KEY` to a free key in the server process environment. Set `NFLMETA_GAME_ID` to the numeric NFLMeta ID and `NFLMETA_WATCHED_ID` to the corresponding Theatre matchup ID (`bdl-nfl-` followed by its BALLDONTLIE game ID). Restart the server, choose that matchup as the watched game in **Game Day → Live**, and set **Broadcast delay** to 45 seconds. The home and away teams must agree before the diagnostic publishes an update. The key stays on the server.
+On the phone, open **Settings → Live sports → NFLMeta**, paste your active free API key, and tap **Save and test**. The server checks the key with NFLMeta's `GET /api/v1/live-scores?phase=in` endpoint and adds the configured game ID when available. A successful empty response shows **Connected** and costs zero data rows. Rejected keys, activation requirements, rate limits, and provider outages show separate messages. A failed replacement preserves the saved key.
+
+The key is stored on the Game Day host in its local data directory. To configure it through the host instead, set `NFLMETA_API_KEY` in the server process environment. A key saved in Settings takes precedence. Removing it restores the environment key if configured.
+
+For a private one-game evaluation, set `NFLMETA_GAME_ID` to the numeric NFLMeta ID and `NFLMETA_WATCHED_ID` to the corresponding Theatre matchup ID (`bdl-nfl-` followed by its BALLDONTLIE game ID) in the server process environment. Restart after setting those two IDs, then choose the watched game in **Game Day → Live** and set **Broadcast delay** to 45 seconds. The diagnostic applies changes made through Settings without a restart. The home and away teams must agree before the diagnostic publishes an update.
 
 The diagnostic reads one scoreboard row and up to 12 recent plays per poll. It waits at least 10 seconds between polls, respects a longer provider recommendation, and stops at the observed quota limit, on an entitlement or rate-limit error, after 1,000 polls, or when the game ends. Unwatching the game stops requests for it. Other games use the ordinary live scoreboard.
 
