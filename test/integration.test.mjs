@@ -45,7 +45,7 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 
 test('the production server connects remotes, TVs, and persistent local storage', { timeout: 120_000 }, async (context) => {
   const dataDirectory = await createDataDirectory(context);
-  const theatre = await startTheatre(dataDirectory);
+  const theatre = await startTheatre(dataDirectory, { env: { TMDB_READ_ACCESS_TOKEN: '' } });
   context.after(theatre.stop);
 
   await context.test('all required routes are served in the production build', async () => {
@@ -89,7 +89,8 @@ test('the production server connects remotes, TVs, and persistent local storage'
     await preview.locator('[data-screen="table"]').getByRole('img', { name: /Cincinnati(?: Bengals)? possession/ }).waitFor({ timeout: 8000 });
     await table.getByRole('img', { name: /Cincinnati(?: Bengals)? possession/ }).waitFor({ timeout: 8000 });
     await phone.getByRole('button', { name: 'Cinema', exact: true }).click();
-    await phone.getByRole('combobox', { name: /^Movie/ }).selectOption('afterlight');
+    await phone.getByRole('searchbox', { name: 'Search movies' }).fill('Afterlight');
+    await phone.getByRole('button', { name: /Afterlight.*Demo/ }).click();
     await phone.getByRole('button', { name: 'Start movie' }).click();
     const progress = table.getByRole('progressbar', { name: 'Movie progress' });
     await Promise.all([

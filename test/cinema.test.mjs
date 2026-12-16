@@ -99,7 +99,9 @@ test('Cinema stays at zero for two real minutes, then syncs start, adjustment, r
   assert.equal(await incoming.evaluate(element => getComputedStyle(element).animationDuration), '1.25s');
   assert.equal(await left.locator('[data-cinema-transition="outgoing"]').getAttribute('aria-hidden'), 'true');
 
-  await phone.getByRole('combobox', { name: /^Movie/ }).selectOption('afterlight');
+  assert.equal(await phone.getByRole('combobox', { name: 'Movie (demo)' }).count(), 0);
+  await phone.getByRole('searchbox', { name: 'Search movies' }).fill('Afterlight');
+  await phone.getByRole('button', { name: /Afterlight.*Demo/ }).click();
   for (const page of [left, right]) {
     const artwork = page.getByRole('img', { name: 'Afterlight poster' });
     await artwork.waitFor();

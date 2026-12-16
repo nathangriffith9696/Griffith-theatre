@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { cinemaPosition, parseCinemaPosition, type CinemaMovie, type CinemaPlayback } from '../lib/cinema'
-import { formatPlaybackTime, movieCatalog } from '../lib/entertainment'
+import { formatPlaybackTime } from '../lib/entertainment'
 import type { Command } from '../lib/theatre'
 import { CinemaCredits, MoviePoster } from './cinema-display'
 import { useTheatre } from './theatre-provider'
@@ -70,14 +70,6 @@ function MovieSearch({ disabled, dispatch, catalogVersion }: Omit<Props, 'cinema
     </div>}
     {error && <p role="alert" className={styles.muted}>{error}</p>}
     {source === 'tmdb' && <CinemaCredits />}
-    <label>Movie (demo)
-      <select value="" disabled={disabled || selecting} onChange={event => {
-        if (event.target.value) void dispatch({ type: 'cinema', movieId: event.target.value })
-      }}>
-        <option value="">Choose a demo title</option>
-        {movieCatalog.map(movie => <option value={movie.id} key={movie.id}>{movie.title} ({movie.year})</option>)}
-      </select>
-    </label>
   </div>
 }
 
