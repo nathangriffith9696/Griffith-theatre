@@ -1,3 +1,4 @@
+import { scheduledKickoff } from './sports-kickoff.mjs';
 import { abbreviationLogo, providerTeam } from '../lib/sports-branding.ts';
 
 const apiRoot = 'https://api.balldontlie.io';
@@ -127,10 +128,12 @@ export function normalizeBallDontLieGame(league, candidate) {
   const home = normalizeTeam(league, candidate.home_team, 'home');
   if (!away || !home) return null;
 
+  const kickoffAt = league === 'NFL' ? scheduledKickoff(candidate.date) : undefined;
   const game = {
     id: 'bdl-' + leagues[league].prefix + '-' + candidate.id,
     sport: leagues[league].sport,
     league, away, home,
+    ...(kickoffAt === undefined ? {} : { kickoffAt }),
     // Game metadata is sent separately from the delayed score and must never
     // contain a current score, including when a new display connects.
     openingScore: [0, 0],

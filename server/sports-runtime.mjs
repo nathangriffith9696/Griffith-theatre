@@ -106,7 +106,8 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
         delivered.add(league);
         history.markLeague(league, status, checkedAt);
         if (status === 'ok') {
-          history.ingest(updates.filter(({ game }) => !diagnosticOwnsGame || game.id !== diagnosticGame?.id), checkedAt ?? clock());
+          history.ingest(updates.filter(({ game }) =>
+            !diagnosticOwnsGame || nflMeta.status !== 'tracking' || game.id !== diagnosticGame?.id), checkedAt ?? clock());
           history.setActive(league, updates);
         }
         publish(clock());
@@ -129,7 +130,7 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
       void poll(now);
       if (diagnosticGame) {
         const game = diagnosticGame;
-        void nflMeta.poll(game, diagnosticDelay, (score, football, receivedAt) => {
+        void nflMeta.poll(diagnosticDelay, (score, football, receivedAt) => {
           if (diagnosticGame !== game || activeSource !== 'live') return;
           diagnosticOwnsGame = true;
           const status = score.phase === 'post' ? 'final' : 'active';
@@ -160,15 +161,16 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
       watchedId, delay, now, storyId: storyGameId, storyTunedAt,
       pinnedIds: [sports.gameId, ...Object.values(sports.assignments).map(({ gameId }) => gameId)],
     });
-    const watched = activeSource === 'live' && nflMeta && watchedId === nflMeta.watchedId
-      ? feed.games[watchedId]?.game : undefined;
-    if (watched?.id !== diagnosticGame?.id) {
-      nflMeta?.stop();
+    const selected = activeSource === 'live' && watchedId ? feed.games[watchedId]?.game : undefined;
+    const watched = nflMeta && selected?.league === 'NFL' ? selected : undefined;
+    if (watched?.id !== diagnosticGame?.id || watched?.kickoffAt !== diagnosticGame?.kickoffAt ||
+        watched?.home.code !== diagnosticGame?.home.code || watched?.away.code !== diagnosticGame?.away.code) {
       diagnosticGame = watched;
       diagnosticOwnsGame = false;
+      nflMeta?.select(watched);
     }
     diagnosticDelay = delay;
-    return feed;
+    return watched && nflMeta.status ? { ...feed, nflMetaStatus: nflMeta.status } : feed;
   }
 
   return {

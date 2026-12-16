@@ -1,4 +1,5 @@
 import { normalizeFootballPosition } from './sports-events.mjs';
+import { scheduledKickoff } from './sports-kickoff.mjs';
 
 const api = 'https://nflmeta.org/api/v1/';
 const pageSize = 12;
@@ -8,11 +9,10 @@ const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min
 const isPlay = row => integer(row?.play_number, 0, Number.MAX_SAFE_INTEGER) &&
   typeof row.play_type === 'string' && !markers.has(row.play_type);
 
-export async function validateNflMetaKey(key, gameId, fetchImpl = fetch) {
+export async function validateNflMetaKey(key, fetchImpl = fetch) {
   // The documented Free endpoint charges one row per game returned and zero
-  // rows for an empty result. Narrow to the configured game when available.
+  // rows for an empty result.
   const url = new URL('live-scores?phase=in', api);
-  if (integer(gameId, 1, 2147483647)) url.searchParams.set('game_id', String(gameId));
   const unavailable = { status: 503, error: 'NFLMeta is temporarily unavailable. Try again later.' };
   try {
     const response = await fetchImpl(url, {
@@ -127,8 +127,8 @@ export function createNflMetaDiagnostic(gameId, { mode = 'live' } = {}) {
 export function diagnosticFootball(spot, game) {
   if (!spot) return undefined;
   // The existing field fixes the away end at 0 and the home end at 100.
-  const away = spot.possession === game.away.code;
-  if (!away && spot.possession !== game.home.code) return undefined;
+  const away = teamCode(spot.possession) === teamCode(game.away.code);
+  if (!away && teamCode(spot.possession) !== teamCode(game.home.code)) return undefined;
   return normalizeFootballPosition({
     possession: away ? 'away' : 'home', direction: away ? 1 : -1,
     yard: away ? 100 - spot.yardsFromGoal : spot.yardsFromGoal,
@@ -146,6 +146,7 @@ export function createNflMetaWatcher({
   let polls = 0;
   let priorReport = '';
   let controller;
+  let status = 'tracking';
 
   async function get(path, signal) {
     const result = await fetchImpl(new URL(path, api), {
@@ -172,16 +173,25 @@ export function createNflMetaWatcher({
     const { signal } = controller;
     try {
       const scoreboard = await get(`live-scores?game_id=${gameId}`, signal);
+      if (signal.aborted) return;
       const score = scoreboard.data.find(row => row.game_id === gameId);
       const recommended = scoreboard.meta?.recommended_poll_seconds;
       if (Number.isFinite(recommended) && recommended > 10 && next !== Infinity) next = clock() + recommended * 1000;
-      if (score?.away_team?.abbr !== game.away.code || score?.home_team?.abbr !== game.home.code) return;
+      if (scoreboard.meta?.available !== true || scoreboard.meta.stale !== false || next === Infinity) {
+        status = 'unavailable';
+        return;
+      }
+      if (!sameTeams(score, game) || !sameKickoff(score, game)) {
+        status = 'no-match';
+        return;
+      }
+      status = 'tracking';
       if (score.phase === 'post') {
         next = Infinity;
         if (!signal.aborted && scoreboard.meta?.stale === false) publish(score, undefined, clock());
         return;
       }
-      if (score.phase !== 'in' || !scoreboard.meta?.available || scoreboard.meta.stale || next === Infinity) return;
+      if (score.phase !== 'in') return;
       const timeline = await get(`plays?game_id=${gameId}&order=desc&limit=${pageSize}&skip_markers=true`, signal);
       if (signal.aborted) return;
       const receivedAt = clock();
@@ -194,11 +204,109 @@ export function createNflMetaWatcher({
       // The timeline may be ahead of the separately fetched scoreboard.
       publish(score, diagnosticFootball(result.displayable, game), receivedAt);
     } catch (error) {
-      if (!signal.aborted) log(`[NFLMeta diagnostic] poll unavailable: ${/^HTTP \d+$/.test(error.message) ? error.message : 'request failed'}`);
+      if (!signal.aborted) {
+        status = 'unavailable';
+        log(`[NFLMeta diagnostic] poll unavailable: ${/^HTTP \d+$/.test(error.message) ? error.message : 'request failed'}`);
+      }
     } finally {
       pending = false;
     }
   }
 
-  return { watchedId, poll, stop: () => controller?.abort() };
+  return { poll, stop: () => controller?.abort(), get status() { return status; } };
+}
+
+const aliases = { WAS: 'WSH', JAC: 'JAX', LA: 'LAR' };
+const teamCode = code => Object.hasOwn(aliases, code) ? aliases[code] : code;
+const sameTeams = (row, game) => teamCode(row?.away_team?.abbr) === teamCode(game.away.code) &&
+  teamCode(row?.home_team?.abbr) === teamCode(game.home.code);
+const sameKickoff = (row, game) => {
+  const kickoff = scheduledKickoff(row?.kickoff_at);
+  return kickoff !== undefined && Number.isFinite(game.kickoffAt) &&
+    Math.abs(kickoff - game.kickoffAt) <= 5 * 60_000;
+};
+
+export function createNflMetaSelection({ fetchImpl = fetch, clock = Date.now, log = console.info } = {}) {
+  let key;
+  let game;
+  let lookup;
+  let watcher;
+  let cachedSlate;
+  let nextLookup = 0;
+  let status;
+
+  function stop() {
+    lookup?.abort();
+    lookup = undefined;
+    watcher?.stop();
+    watcher = undefined;
+    game = undefined;
+    status = undefined;
+    nextLookup = 0;
+  }
+
+  function select(selected) {
+    if (game === selected || (game && selected && game.id === selected.id &&
+        game.kickoffAt === selected.kickoffAt && game.away.code === selected.away.code &&
+        game.home.code === selected.home.code)) return;
+    stop();
+    game = selected;
+    if (game) status = !key ? 'unconfigured' : Number.isFinite(game.kickoffAt) ? 'matching' : 'no-kickoff';
+  }
+
+  function setKey(value) {
+    if (value === key) return;
+    const selected = game;
+    stop();
+    key = value;
+    cachedSlate = undefined;
+    select(selected);
+  }
+
+  async function poll(delaySeconds, publish) {
+    if (!game || !key || status === 'no-kickoff') return;
+    if (watcher) return watcher.poll(game, delaySeconds, publish);
+    if (lookup || clock() < nextLookup) return;
+    const request = new AbortController();
+    lookup = request;
+    nextLookup = clock() + 30_000;
+    const selected = game;
+    try {
+      if (!cachedSlate || clock() >= cachedSlate.expiresAt) {
+        const response = await fetchImpl(new URL('live-scores?phase=in', api), {
+          headers: { 'X-NFLMeta-Key': key }, signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
+          redirect: 'error',
+        });
+        if (request.signal.aborted) {
+          await response.body?.cancel();
+          return;
+        }
+        if (!response.ok) {
+          await response.body?.cancel();
+          if (response.status === 429) nextLookup = Math.max(nextLookup, clock() + 60_000);
+          throw new Error('scoreboard unavailable');
+        }
+        const slate = await response.json();
+        if (!Array.isArray(slate.data) || slate.meta?.available !== true || slate.meta.stale !== false) {
+          throw new Error('scoreboard unavailable');
+        }
+        if (request.signal.aborted) return;
+        const recommended = Number(slate.meta.recommended_poll_seconds) || 0;
+        cachedSlate = { rows: slate.data, expiresAt: clock() + Math.max(10, recommended) * 1000 };
+      }
+      const ids = new Set(cachedSlate.rows.filter(row => row?.phase === 'in' &&
+        sameTeams(row, selected) && sameKickoff(row, selected) && integer(row.game_id, 1, 2147483647))
+        .map(row => row.game_id));
+      status = ids.size === 0 ? 'no-match' : ids.size === 1 ? 'tracking' : 'ambiguous';
+      if (ids.size !== 1) return;
+      watcher = createNflMetaWatcher({ key, gameId: ids.values().next().value, watchedId: selected.id, fetchImpl, clock, log });
+      await watcher?.poll(selected, delaySeconds, publish);
+    } catch {
+      if (!request.signal.aborted) status = 'unavailable';
+    } finally {
+      if (lookup === request) lookup = undefined;
+    }
+  }
+
+  return { select, setKey, poll, stop, get status() { return watcher?.status ?? status; } };
 }

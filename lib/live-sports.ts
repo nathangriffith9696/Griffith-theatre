@@ -48,7 +48,9 @@ export type ReleasedGame = {
   marginStartPeriod?: string | null
   margin: { at: number; value: number }[]
 }
+export type NflMetaStatus = 'unconfigured' | 'matching' | 'no-kickoff' | 'no-match' | 'ambiguous' | 'unavailable' | 'tracking'
 export type SportsFeed = {
+  nflMetaStatus?: NflMetaStatus
   leagues: Partial<Record<League, LeagueFeed>>
   choices: Game[]
   games: Record<string, ReleasedGame>

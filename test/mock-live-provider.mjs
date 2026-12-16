@@ -28,6 +28,7 @@ const nba = [
 
 const nfl = [{
   id: 110,
+  date: '2026-09-13T17:00:00Z',
   status_state: 'in_progress',
   status: '3rd Qtr',
   period: 3,
@@ -37,6 +38,13 @@ const nfl = [{
   visitor_team_score: 14,
   home_team_score: 10,
 }];
+
+if (process.env.GRIFFITH_NFLMETA_GAME === 'active') {
+  nfl.push({
+    ...nfl[0], id: 111, home_team: { id: 6, abbreviation: 'BAL' },
+    visitor_team: { id: 7, abbreviation: 'PIT' }, home_team_score: 20,
+  });
+}
 
 if (!['empty', 'partial', 'mixed', 'quarter'].includes(scenario)) throw new Error('Select a test feed scenario.');
 

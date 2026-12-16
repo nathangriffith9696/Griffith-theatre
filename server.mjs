@@ -9,7 +9,7 @@ import { createTeamLogoHandler } from './server/team-logos.mjs';
 import { createCredentialSettings } from './server/credential-settings.mjs';
 import { createCinemaCatalog } from './server/cinema-catalog.mjs';
 import { openStore } from './server/store.mjs';
-import { createNflMetaWatcher, validateNflMetaKey } from './server/nflmeta-diagnostic.mjs';
+import { createNflMetaSelection, validateNflMetaKey } from './server/nflmeta-diagnostic.mjs';
 
 const dev = !process.argv.includes('--production');
 const hostname = process.env.HOST || '0.0.0.0';
@@ -32,23 +32,14 @@ const cinemaCredentials = createCredentialSettings({
   },
 });
 let cinemaCatalog = createCinemaCatalog({ token: cinemaCredentials.read() });
-const nflMetaGameId = Number(process.env.NFLMETA_GAME_ID);
-const watchedId = process.env.NFLMETA_WATCHED_ID;
+const nflMeta = createNflMetaSelection();
 const nflMetaCredentials = createCredentialSettings({
   directory: dataDirectory, filename: 'nflmeta.key', endpoint: '/api/settings/nflmeta-key',
   environmentKey: process.env.NFLMETA_API_KEY,
-  validate: key => validateNflMetaKey(key, nflMetaGameId),
-  changed(key) {
-    nflMetaWatcher?.stop();
-    nflMetaWatcher = createNflMetaWatcher({ key, gameId: nflMetaGameId, watchedId });
-  },
+  validate: validateNflMetaKey,
+  changed: nflMeta.setKey,
 });
-let nflMetaWatcher = createNflMetaWatcher({ key: nflMetaCredentials.read(), gameId: nflMetaGameId, watchedId });
-const nflMeta = {
-  get watchedId() { return nflMetaWatcher?.watchedId; },
-  poll: (...args) => nflMetaWatcher?.poll(...args),
-  stop: () => nflMetaWatcher?.stop(),
-};
+nflMeta.setKey(nflMetaCredentials.read());
 const server = createServer(async (request, response) => {
   try {
     if (await cinemaCredentials.handle(request, response) || await cinemaCatalog.handle(request, response) ||

@@ -9,6 +9,7 @@ export type Game = {
   away: TeamBrand
   home: TeamBrand
   openingScore: readonly [number, number]
+  kickoffAt?: number
 }
 
 type Fixture = readonly [string, string, number, number]

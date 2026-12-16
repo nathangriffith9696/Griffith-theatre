@@ -184,10 +184,22 @@ function SportsControls({ state, dispatch, disabled }: { state: TheatreState; di
           </fieldset>
         })}
       </>}
+    {source === 'live' && sports.feed.nflMetaStatus &&
+      <p className={styles.muted} role="status">{nflMetaStatus[sports.feed.nflMetaStatus]}</p>}
     <ShotChartControls sports={sports} dispatch={dispatch} disabled={disabled} />
     <DelayField key={settings.broadcastDelay} delay={settings.broadcastDelay} dispatch={dispatch} disabled={disabled} />
     {source === 'replay' && <ReplayControls replay={sports.replay} dispatch={dispatch} disabled={disabled} />}
   </div>
+}
+
+const nflMetaStatus = {
+  unconfigured: 'NFLMeta field tracking needs a key in Settings.',
+  matching: 'Looking up this matchup on NFLMeta…',
+  'no-kickoff': 'NFLMeta needs a scheduled kickoff for this matchup.',
+  'no-match': 'NFLMeta has no live match for these teams and kickoff.',
+  ambiguous: 'NFLMeta returned multiple matches for these teams and kickoff.',
+  unavailable: 'NFLMeta field tracking is temporarily unavailable.',
+  tracking: 'NFLMeta matchup matched. Field timing is unverified on a live broadcast.',
 }
 
 export function DelayField({ delay, dispatch, disabled }: { delay: number; dispatch: Dispatch; disabled: boolean }) {

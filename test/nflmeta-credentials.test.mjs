@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { io } from 'socket.io-client';
 import { createDataDirectory, findChromium, observeStates, startTheatre } from './harness.mjs';
 
-test('Phone Settings validates NFLMeta replacements and the diagnostic uses the saved key after restart', { timeout: 45_000 }, async context => {
+test('Phone Settings saves NFLMeta and game selection delays an automatic match across all displays', { timeout: 95_000 }, async context => {
   const executablePath = await findChromium();
   if (!executablePath) return context.skip('Chromium is needed to test Settings.');
   const directory = await createDataDirectory(context);
@@ -15,7 +15,7 @@ test('Phone Settings validates NFLMeta replacements and the diagnostic uses the 
     nodeArgs: ['--import', fileURLToPath(new URL('./mock-nflmeta-credentials.mjs', import.meta.url))],
     env: {
       BALLDONTLIE_API_KEY: 'fixture-only-sports-key', GRIFFITH_SPORTS_TEST_FEED: 'mixed',
-      NFLMETA_API_KEY: '', NFLMETA_GAME_ID: '22804', NFLMETA_WATCHED_ID: 'bdl-nfl-110',
+      NFLMETA_API_KEY: '',
     },
   };
   const app = await startTheatre(directory, options);
@@ -60,7 +60,7 @@ test('Phone Settings validates NFLMeta replacements and the diagnostic uses the 
 
   await app.stop();
   const restarted = await startTheatre(directory, {
-    ...options, env: { ...options.env, NFLMETA_API_KEY: 'fixture-environment-key' },
+    ...options, env: { ...options.env, NFLMETA_API_KEY: 'fixture-environment-key', GRIFFITH_NFLMETA_GAME: 'active' },
   });
   context.after(restarted.stop);
   await phone.goto(restarted.url + '/settings');
@@ -68,10 +68,44 @@ test('Phone Settings validates NFLMeta replacements and the diagnostic uses the 
   const observations = observeStates(io(restarted.url), context);
   await phone.goto(restarted.url + '/remote');
   await phone.getByRole('button', { name: 'Game Day', exact: true }).click();
-  await phone.getByRole('combobox', { name: /^Matchup/ }).selectOption('bdl-nfl-110');
-  const packet = await observations.wait(({ state }) => state.sports.feed.games['bdl-nfl-110']?.update?.football?.yard === 76);
+  await phone.getByRole('spinbutton', { name: /Broadcast delay/ }).fill('45');
+  await phone.getByRole('button', { name: 'Apply delay' }).click();
+  await observations.wait(({ state }) => state.settings.broadcastDelay === 45);
+  const displays = await Promise.all(['left', 'right', 'table'].map(async route => {
+    const page = await browser.newPage();
+    const attribute = route === 'right' ? 'data-league-game' : 'data-game-id';
+    const score = `[${attribute}="bdl-nfl-110"] [data-score-side="home"]`;
+    await page.addInitScript(selector => {
+      window.firstNflMetaScoreAt = null;
+      new MutationObserver(() => {
+        if ([...document.querySelectorAll(selector)].some(node => node.textContent.trim() === '17')) {
+          window.firstNflMetaScoreAt ??= Date.now();
+        }
+      }).observe(document, { childList: true, subtree: true, characterData: true });
+    }, score);
+    await page.goto(restarted.url + '/' + route);
+    return { page, score };
+  }));
+  const picker = phone.getByRole('combobox', { name: /^Matchup/ });
+  await picker.selectOption('bdl-nfl-110');
+  await phone.getByText(/NFLMeta matchup matched/).waitFor();
+  const right = displays[1].page;
+  const otherScore = right.locator('[data-league-game="bdl-nfl-111"] [data-score-side="home"]');
+  await otherScore.and(right.getByText('20', { exact: true })).waitFor();
+  const packet = await observations.wait(({ state }) => state.sports.feed.games['bdl-nfl-110']?.update?.football?.yard === 76, 55_000);
   assert.equal(packet.state.sports.feed.games['bdl-nfl-110'].update.homeScore, 17);
+  const released = packet.state.sports.feed.games['bdl-nfl-110'];
+  assert.equal(released.releasedAt - released.receivedAt, 45_000);
   assert.ok(!JSON.stringify(packet).includes('fixture-nflmeta-key'));
+  for (const { page, score } of displays) {
+    await page.locator(score).and(page.getByText('17', { exact: true })).waitFor();
+    const firstPaint = await page.evaluate(() => window.firstNflMetaScoreAt);
+    assert.ok(firstPaint >= released.releasedAt, 'the NFLMeta score cannot paint before the delay expires');
+  }
+  await displays[2].page.locator('[data-football-yard="76"][data-first-down-yard="66"]').waitFor();
+  await picker.selectOption('bdl-nfl-111');
+  await phone.getByText(/NFLMeta returned multiple matches/).waitFor();
+  await otherScore.and(right.getByText('20', { exact: true })).waitFor();
 
   await phone.goto(restarted.url + '/settings');
   await nflMeta.getByText('Connected', { exact: true }).waitFor();
