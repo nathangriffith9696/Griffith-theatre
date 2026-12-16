@@ -57,7 +57,11 @@ test('Cinema stays at zero for two real minutes, then syncs start, adjustment, r
     ? page.screenshot({ path: join(screenshotDirectory, name + '.jpg'), type: 'jpeg', quality: 92 }) : undefined;
   await phone.getByRole('button', { name: 'Cinema', exact: true }).click();
   await table.getByRole('region', { name: 'Cinema Lobby' }).waitFor();
-  for (const page of [left, right]) await page.locator('[data-cinema-phase="lobby"]').waitFor();
+  for (const page of [left, right]) {
+    const lobby = page.locator('[data-cinema-phase="lobby"]');
+    await lobby.waitFor();
+    assert.equal((await lobby.innerText()).trim(), '');
+  }
   await preview.waitForFunction(() => {
     const movies = [...document.querySelectorAll('[data-cinema-phase="lobby"]')].map(item => item.dataset.cinemaMovie);
     return movies.length === 2 && movies[0] !== movies[1];
@@ -69,7 +73,16 @@ test('Cinema stays at zero for two real minutes, then syncs start, adjustment, r
   assert.equal(await left.locator('[data-cinema-transition="outgoing"]').getAttribute('aria-hidden'), 'true');
 
   await phone.getByRole('combobox', { name: /^Movie/ }).selectOption('afterlight');
-  for (const page of [left, right, table]) await page.getByRole('heading', { name: 'Afterlight', exact: true }).waitFor();
+  for (const page of [left, right]) {
+    const artwork = page.getByRole('img', { name: 'Afterlight poster' });
+    await artwork.waitFor();
+    const bounds = await artwork.boundingBox();
+    const viewport = page.viewportSize();
+    assert.ok(bounds && viewport && Math.abs(bounds.width - viewport.width) <= 1 &&
+      Math.abs(bounds.height - viewport.height) <= 1, 'portrait artwork covers the whole viewport');
+    assert.equal((await page.locator('[data-cinema-phase="selected"]').innerText()).trim(), '');
+  }
+  await table.getByRole('heading', { name: 'Afterlight', exact: true }).waitFor();
   const progress = table.getByRole('progressbar', { name: 'Movie progress' });
   assert.equal(await progress.getAttribute('aria-valuenow'), '0');
   await preview.locator('[data-cinema-phase="selected"]').last().waitFor();

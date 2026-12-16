@@ -1,6 +1,6 @@
 .screen,.lobby { height:100%; min-height:0; display:grid; background:radial-gradient(ellipse at 22% 20%,#30223a,#0d0a12 70%); color:#f9f1f8; overflow:hidden; }
 .screen { padding:5%; gap:4%; }
-.portrait { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; justify-items:center; text-align:center; }
+.portrait { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); padding:0; gap:0; }
 .lobbyPortrait { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); height:100%; min-height:0; isolation:isolate; }
 .lobbyFrame { grid-area:1 / 1; min-width:0; }
 .lobbyFrame[data-cinema-transition="outgoing"] { pointer-events:none; }
@@ -13,9 +13,11 @@
 .poster { position:relative; isolation:isolate; width:100%; height:100%; min-height:0; display:grid; place-items:center; color:#d9c6df; }
 .poster img { display:block; width:100%; height:100%; min-width:0; min-height:0; object-fit:contain; }
 .poster:has(> div) { aspect-ratio:2/3; height:auto; max-height:100%; width:auto; max-width:100%; justify-self:center; align-self:center; }
-.portrait .poster:has(> div) { width:min(100%, 54cqh); height:auto; }
+.portrait .poster img { object-fit:cover; }
+.portrait .poster:has(> div) { width:100%; height:100%; aspect-ratio:auto; }
 .landscape .poster:has(> div) { width:min(100%, 51cqh); }
 .poster > div { border-radius:.35em; }
+.portrait .poster > div { border-radius:0; }
 .info { width:100%; min-width:0; }
 .info h1,.lobby h1 { font-family:Georgia,serif; font-weight:700; font-size:clamp(1rem,8cqmin,5.5rem); line-height:1.03; overflow-wrap:anywhere; margin:.16em 0; }
 .landscape .info h1 { font-size:clamp(1rem,9cqh,6rem); }
@@ -32,7 +34,6 @@
 .lobby p { margin:0; color:#e3c9ea; font-size:clamp(.65rem,4.5cqh,2.7rem); letter-spacing:.19em; text-transform:uppercase; }
 .lobbyMark { justify-self:center; border:1px solid #a68aa7; border-radius:.24em; padding:.16em .3em; font-family:Georgia,serif; font-size:clamp(1rem,10cqh,7rem); color:#f0cea6; }
 .credits { display:flex; align-items:center; flex-wrap:wrap; gap:.45em; color:#dacde1; font-size:clamp(.45rem,1.35cqmin,.78rem); margin-top:.8em; }
-.portrait .credits { justify-content:center; }
 .credits img { width:3.5em; height:auto; }
 
 .results { display:grid; gap:.55rem; }

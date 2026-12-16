@@ -16,13 +16,13 @@ export function CinemaCredits() {
   </aside>
 }
 
-export function MoviePoster({ movie }: { movie: CinemaMovie }) {
+export function MoviePoster({ movie, artworkOnly = false }: { movie: CinemaMovie; artworkOnly?: boolean }) {
   const [failed, setFailed] = useState<string>()
   return <div className={styles.poster}>
     {movie.poster && failed !== movie.poster
       ? <img src={movie.poster} alt={`${movie.title} poster`} onError={() => setFailed(movie.poster)} />
-      : movie.art ? <div aria-hidden="true" className={`${demoStyle.art} ${demoStyle[movie.art]}`} />
-        : <span>Poster unavailable</span>}
+      : movie.art ? <div role="img" aria-label={`${movie.title} poster`} className={`${demoStyle.art} ${demoStyle[movie.art]}`} />
+        : artworkOnly ? null : <span>Poster unavailable</span>}
   </div>
 }
 
@@ -60,13 +60,7 @@ function LobbyPortrait({ movie }: { movie: CinemaMovie }) {
       aria-hidden={outgoing || undefined}
       inert={outgoing || undefined}
       data-cinema-transition={outgoing ? 'outgoing' : frame.outgoing ? 'incoming' : undefined}>
-      <MoviePoster movie={unavailable ? { ...entry, poster: undefined } : entry} />
-      <div className={styles.info}>
-        <p className={styles.label}>Cinema Lobby{entry.source === 'demo' && ' · Demo'}</p>
-        <h1>{entry.title}</h1>
-        <p className={styles.meta}>{entry.year ?? 'Year unavailable'}</p>
-        {entry.source === 'tmdb' && <CinemaCredits />}
-      </div>
+      <MoviePoster movie={unavailable ? { ...entry, poster: undefined } : entry} artworkOnly />
     </div>
   }
 
@@ -99,18 +93,22 @@ export function CinemaDisplay({ cinema, screen, now }: { cinema: CinemaPlayback;
 
   const index = Math.floor(now / 9000) + Number(screen === 'right')
   if (!selected) return <LobbyPortrait movie={lobby[index % lobby.length]} />
+  if (screen !== 'table') return <section className={`${styles.screen} ${styles.portrait}`}
+    data-cinema-movie={selected.id} data-cinema-phase="selected">
+    <MoviePoster key={selected.id} movie={selected} artworkOnly />
+  </section>
   const movie = selected
   const { position, remaining, finished } = cinemaPosition(cinema, now)
   const status = finished ? 'Finished' : cinema.playing ? 'Playing' : cinema.hasStarted ? 'Paused' : 'Ready to start'
   const runtime = cinema.runtime ?? 0
-  return <section className={`${styles.screen} ${screen === 'table' ? styles.landscape : styles.portrait}`}
+  return <section className={`${styles.screen} ${styles.landscape}`}
     data-cinema-movie={movie.id} data-cinema-phase="selected">
     <MoviePoster key={movie.id} movie={movie} />
     <div className={styles.info}>
       <p className={styles.label}>{status}{movie.source === 'demo' && ' · Demo'}</p>
       <h1>{movie.title}</h1>
       <p className={styles.meta}>{movie.year ?? 'Year unavailable'}</p>
-      {screen === 'table' && <div className={styles.timing}>
+      <div className={styles.timing}>
         <div className={styles.track} role="progressbar" aria-label="Movie progress"
           aria-valuenow={Math.floor(position)} aria-valuemax={runtime || undefined}>
           <div style={{ width: `${runtime ? position / runtime * 100 : 0}%` }} />
@@ -119,7 +117,7 @@ export function CinemaDisplay({ cinema, screen, now }: { cinema: CinemaPlayback;
           <span><small>Elapsed</small>{formatPlaybackTime(position)}</span>
           <span><small>Remaining</small>{remaining === null ? '–' : formatPlaybackTime(Math.ceil(remaining))}</span>
         </div>
-      </div>}
+      </div>
       {movie.source === 'tmdb' && <CinemaCredits />}
     </div>
   </section>
