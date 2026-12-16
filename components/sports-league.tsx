@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { leagueGames, simulateLeagueGame, type Game } from "../lib/sports"
+import { adjacentGameDate, easternGameDate, formatGameTip, liveLeagueSchedule } from "../lib/sports-schedule"
 import { nbaScoreSourceLabel, type NbaScoreSource, type ReleasedGame, type SportsFeed, type SportsSource } from "../lib/live-sports"
 import type { League } from "../lib/sports-branding"
 import type { Presentation } from "../lib/theatre"
@@ -9,6 +10,9 @@ import { TeamLogo, type BroadcastProps } from "./sports-broadcast"
 import styles from "./sports-league.module.css"
 
 const pageInterval = 14_000
+const simulatedDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC", weekday: "short", month: "short", day: "numeric",
+})
 
 function usePageSize() {
   const ref = useRef<HTMLElement>(null)
@@ -125,13 +129,15 @@ function LeagueBoard({ league, rows, elapsedMs, presentation, source, empty, sco
   )
 }
 
-export function SportsLeague({ game, elapsedMs, presentation }: BroadcastProps) {
+export function SportsLeague({ game, elapsedMs, presentation, now }: BroadcastProps & { now: number }) {
   const others = leagueGames(game.league).filter(candidate => candidate.id !== game.id)
   const fixtures = others.length >= 5 ? others : [game, ...others]
+  const day = simulatedDate.format(new Date(adjacentGameDate(easternGameDate(now), 1)))
   const rows = fixtures.map((fixture, index) => {
     const snapshot = simulateLeagueGame(fixture, elapsedMs, index)
     const possession = snapshot.possession.id === fixture.away.id ? "away" : "home"
-    return { ...snapshot, game: fixture, possession } satisfies LeagueRow
+    const tipTime = snapshot.tipTime ? `${day}, ${snapshot.tipTime}` : null
+    return { ...snapshot, game: fixture, possession, tipTime } satisfies LeagueRow
   })
   return <LeagueBoard league={game.league} rows={rows} elapsedMs={elapsedMs} presentation={presentation} source="simulation" />
 }
@@ -145,27 +151,32 @@ function releasedRow({ game, update, stale }: ReleasedGame, source: SportsSource
     awayScore: update?.awayScore ?? null,
     homeScore: update?.homeScore ?? null,
     clock: source === "live" && game.league === "NBA" ? null : update?.clock ?? null,
+    tipTime: game.kickoffAt === undefined ? null : formatGameTip(game.kickoffAt),
     overtime: !!update?.period && /\bOT(?:[0-9]+)?\b|overtime/i.test(update.period),
     redZone: !!football && (football.direction === 1 ? football.yard >= 80 : football.yard <= 20),
     possession: football?.possession,
-    stale,
+    stale: stale && update?.status === "active",
   }
 }
 
-export function LiveSportsLeague({ league, feed, watchedId, elapsedMs, presentation, source }: {
+export function LiveSportsLeague({ league, feed, watchedId, elapsedMs, presentation, source, now }: {
   league: League
   feed: SportsFeed
   watchedId: string | null
   elapsedMs: number
   presentation: Presentation
   source: SportsSource
+  now: number
 }) {
   const games = Object.values(feed.games).filter(game => game.game.league === league)
   const rowStatus = ({ game, update }: ReleasedGame) => {
     if (game.id === watchedId && update?.status !== "final") return 0
     return update?.status === "active" ? 1 : update?.status === "upcoming" ? 2 : 3
   }
-  const rows = games.sort((left, right) => rowStatus(left) - rowStatus(right)).map(game => releasedRow(game, source))
+  const visible = source === "live"
+    ? liveLeagueSchedule(games, watchedId, now)
+    : games.sort((left, right) => rowStatus(left) - rowStatus(right))
+  const rows = visible.map(game => releasedRow(game, source))
   const status = feed.leagues[league]?.status
   const empty = status === "unavailable" ? `${league} feed unavailable`
     : status === "unconfigured" ? `${league} feed is not configured`

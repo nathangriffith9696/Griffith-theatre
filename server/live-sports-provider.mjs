@@ -1,3 +1,4 @@
+import { adjacentGameDate, easternGameDate } from '../lib/sports-schedule.ts';
 import { scheduledKickoff } from './sports-kickoff.mjs';
 import { abbreviationLogo, providerTeam } from '../lib/sports-branding.ts';
 
@@ -12,16 +13,9 @@ const leagueNames = Object.keys(leagues);
 const pollInterval = 31_000;
 const requestTimeout = 8000;
 const maxBackoff = 10 * 60_000;
-const easternDate = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
-});
-const dateOnly = (time) => new Date(time).toISOString().slice(0, 10);
-
 function lookupDates(now) {
-  const parts = Object.fromEntries(easternDate.formatToParts(now).map(part => [part.type, part.value]));
-  const today = parts.year + '-' + parts.month + '-' + parts.day;
-  const yesterday = dateOnly(Date.parse(today) - 86_400_000);
-  return [...new Set([yesterday, today, dateOnly(now)])];
+  const today = easternGameDate(now);
+  return [adjacentGameDate(today, -1), today, adjacentGameDate(today, 1)];
 }
 
 function number(value) {

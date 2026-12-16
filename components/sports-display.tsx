@@ -34,7 +34,7 @@ export function SportsDisplay({ state, screen, now }: { state: TheatreState; scr
     const league = game?.league ?? feed.choices[0]?.league ?? Object.values(feed.games)[0]?.game.league ?? 'NFL'
     return <section className={styles.broadcast} style={appearance} data-view={view} data-source={source} data-game-id={game?.id}
       data-theme={theme.team?.id ?? 'neutral'} data-theme-team={theme.team?.id ?? 'neutral'} data-theme-source={theme.source}>
-      <LiveSportsLeague league={league} feed={feed} watchedId={follow ? gameId : watchedId} elapsedMs={elapsedMs} presentation={presentation} source={source} />
+      <LiveSportsLeague league={league} feed={feed} watchedId={follow ? gameId : watchedId} elapsedMs={elapsedMs} presentation={presentation} source={source} now={now} />
     </section>
   }
 
@@ -59,7 +59,7 @@ export function SportsDisplay({ state, screen, now }: { state: TheatreState; scr
   return <section className={styles.broadcast} style={appearance} data-view={view} data-source={source} data-game-id={game.id}
     data-theme={theme.team?.id ?? 'neutral'} data-theme-team={theme.team?.id ?? 'neutral'} data-theme-source={theme.source}>
     {view === 'stats' && <SportsStats {...props} />}
-    {view === 'league' && <SportsLeague {...props} />}
+    {view === 'league' && <SportsLeague {...props} now={now} />}
     {view === 'score' && <BroadcastMatchup {...props} />}
     {view === 'visual' && (game.sport === 'football' ? <SportsFootball {...props} /> : <SportsBasketball {...props} />)}
   </section>

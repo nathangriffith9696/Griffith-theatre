@@ -212,7 +212,7 @@
   line-height: 1;
 }
 
-.tipTime { font-size: .96em; font-size: clamp(9px, 3.65cqw, 45px); }
+.tipTime { font-size: .96em; font-size: clamp(9px, 3.65cqw, 45px); line-height: 1.1; text-wrap: balance; }
 .redZone { color: #ff918a; font-size: clamp(7px, 2cqw, 24px); }
 
 .footer {

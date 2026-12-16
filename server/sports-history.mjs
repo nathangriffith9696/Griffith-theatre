@@ -20,7 +20,7 @@ export function createSportsHistory() {
   }
 
   function setActive(league, updates) {
-    activeByLeague.set(league, new Set(updates.filter(selectable).map((item) => item.game.id)));
+    activeByLeague.set(league, new Set(updates.filter(({ status }) => status !== 'final').map(({ game }) => game.id)));
   }
 
   function ingest(updates, now = Date.now()) {
@@ -87,7 +87,7 @@ export function createSportsHistory() {
       const game = entry.update.game;
       const listed = activeByLeague.get(game.league)?.has(id);
       const stale = leagues[game.league]?.status === 'unavailable' ||
-        (entry.update.status === 'active' && (listed === false ||
+        (entry.update.status !== 'final' && (listed === false ||
           (listed !== undefined && now - entry.lastSeen > 120_000)));
       if (id === watchedId
         ? selectable(update ?? entry.history[0].update)
