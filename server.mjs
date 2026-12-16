@@ -9,6 +9,7 @@ import { createTeamLogoHandler } from './server/team-logos.mjs';
 import { createCredentialSettings } from './server/credential-settings.mjs';
 import { createCinemaCatalog } from './server/cinema-catalog.mjs';
 import { openStore } from './server/store.mjs';
+import { createNflMetaWatcher } from './server/nflmeta-diagnostic.mjs';
 
 const dev = !process.argv.includes('--production');
 const hostname = process.env.HOST || '0.0.0.0';
@@ -49,7 +50,11 @@ const io = new Server(server, {
   allowRequest: (request, accept) => accept(null, requestHasLocalOrigin(request)),
 });
 const credentials = createSportsCredentials(dataDirectory, process.env.BALLDONTLIE_API_KEY, () => controller.refreshLiveProvider());
-const controller = createController(store, (packet) => io.emit('state', packet), process.env.THEATRE_TIME_ZONE, { liveProvider: credentials.provider, findCinemaMovie: id => cinemaCatalog.findMovie(id) });
+const nflMeta = createNflMetaWatcher({
+  key: process.env.NFLMETA_API_KEY, gameId: Number(process.env.NFLMETA_GAME_ID),
+  watchedId: process.env.NFLMETA_WATCHED_ID,
+});
+const controller = createController(store, (packet) => io.emit('state', packet), process.env.THEATRE_TIME_ZONE, { liveProvider: credentials.provider, nflMeta, findCinemaMovie: id => cinemaCatalog.findMovie(id) });
 const handleMedia = createMediaHandler(store, controller.refreshMedia);
 
 io.on('connection', (socket) => {

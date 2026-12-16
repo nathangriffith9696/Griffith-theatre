@@ -70,6 +70,14 @@ The custom Node server accepts commands, validates updates, and sends authoritat
 
 The Live NBA displays show the score and period without a running clock. The free Games feed supplies scoring splits and an observed scoring-margin chart. Individual player stats and shot locations can be explored with the **Celtics at Cavaliers** Developer Replay fixture. Use **Shot chart filter** on the remote to show both teams, one team, or a player when their details are available.
 
+### NFLMeta field diagnostic
+
+For a private one-game evaluation, set `NFLMETA_API_KEY` to a free key in the server process environment. Set `NFLMETA_GAME_ID` to the numeric NFLMeta ID and `NFLMETA_WATCHED_ID` to the corresponding Theatre matchup ID (`bdl-nfl-` followed by its BALLDONTLIE game ID). Restart the server, choose that matchup as the watched game in **Game Day → Live**, and set **Broadcast delay** to 45 seconds. The home and away teams must agree before the diagnostic publishes an update. The key stays on the server.
+
+The diagnostic reads one scoreboard row and up to 12 recent plays per poll. It waits at least 10 seconds between polls, respects a longer provider recommendation, and stops at the observed quota limit, on an entitlement or rate-limit error, after 1,000 polls, or when the game ends. Unwatching the game stops requests for it. Other games use the ordinary live scoreboard.
+
+Read the server's `[NFLMeta diagnostic]` lines for first-seen, first-confirmed, and first-displayable times in Unix milliseconds. The report counts missing post-play spots, corrections, batches after initial catch-up, and possible gaps when the play window has no overlap. The post-play spot requires an exact play reference and a current scoreboard situation. Play rows describe the start of a play. The existing field renders only the validated position from the same scoreboard snapshot as the watched score. `readyBeforeNextSnap: null` means the available timestamps cannot settle the comparison. NFLMeta documents a game clock at the snap and does not expose a UTC snap timestamp in this response. An independently timed snap is needed to prove a positive result. [NFLMeta schema](https://nflmeta.org/openapi.yaml) · [Free limits](https://nflmeta.org/pricing)
+
 ## Professional team artwork
 
 The BALLDONTLIE team catalogs identify all 30 current NBA and 32 NFL franchises by league and stable provider ID. The theatre uses existing bundled artwork where it is present and team abbreviations for remaining slots. It supports licensed local PNG overrides, with each file named by the theatre team ID, such as `nba-cle.png`, `nba-lal.png`, or `nfl-cle.png`. Keep those images in a private directory and set `THEATRE_TEAM_LOGO_DIR` to its absolute path before starting the host. Retain any attribution required by the asset license.

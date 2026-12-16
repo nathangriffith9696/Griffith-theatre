@@ -227,7 +227,7 @@ function updateAlbum(ambient, command) {
   }
 }
 
-export function createController(store, onState, timeZone = 'America/New_York', { liveProvider, findCinemaMovie = id => { const movie = movieCatalog.find(({ id: candidate }) => candidate === id); return movie && { ...movie, source: 'demo' }; } } = {}) {
+export function createController(store, onState, timeZone = 'America/New_York', { liveProvider, nflMeta, findCinemaMovie = id => { const movie = movieCatalog.find(({ id: candidate }) => candidate === id); return movie && { ...movie, source: 'demo' }; } } = {}) {
   // Validate the configured time zone before opening a listener.
   new Intl.DateTimeFormat('en-US', { timeZone });
   let state = initialState();
@@ -249,7 +249,7 @@ export function createController(store, onState, timeZone = 'America/New_York', 
   let musicTimer;
   const lastRequests = new Map();
 
-  const runtime = createSportsRuntime(liveProvider, refreshSports);
+  const runtime = createSportsRuntime(liveProvider, refreshSports, Date.now, nflMeta);
   let lastFeed = '';
 
   function refreshSports(now) {

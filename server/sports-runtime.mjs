@@ -2,7 +2,7 @@ import { createSportsHistory } from './sports-history.mjs';
 import { replayFrames } from './sports-replay.mjs';
 
 /** Historical observations live only on the server. State packets carry the released projection. */
-export function createSportsRuntime(provider, publish, clock = Date.now) {
+export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta) {
   let history = createSportsHistory();
   let activeSource;
   let cursor = 0;
@@ -17,11 +17,17 @@ export function createSportsRuntime(provider, publish, clock = Date.now) {
   let storyGameId;
   let storyDelay;
   let storyTunedAt;
+  let diagnosticGame;
+  let diagnosticDelay = 0;
+  let diagnosticOwnsGame = false;
 
   function setSource(source, now) {
     if (source === activeSource) return;
     generation++;
     if (activeSource === 'live') provider?.stop?.();
+    nflMeta?.stop();
+    diagnosticGame = undefined;
+    diagnosticOwnsGame = false;
     activeSource = source;
     storyGameId = undefined;
     storyTunedAt = undefined;
@@ -100,7 +106,7 @@ export function createSportsRuntime(provider, publish, clock = Date.now) {
         delivered.add(league);
         history.markLeague(league, status, checkedAt);
         if (status === 'ok') {
-          history.ingest(updates, checkedAt ?? clock());
+          history.ingest(updates.filter(({ game }) => !diagnosticOwnsGame || game.id !== diagnosticGame?.id), checkedAt ?? clock());
           history.setActive(league, updates);
         }
         publish(clock());
@@ -119,7 +125,25 @@ export function createSportsRuntime(provider, publish, clock = Date.now) {
   function tick() {
     const now = clock();
     if (activeSource === 'replay') updateReplayClock(now);
-    if (activeSource === 'live') void poll(now);
+    if (activeSource === 'live') {
+      void poll(now);
+      if (diagnosticGame) {
+        const game = diagnosticGame;
+        void nflMeta.poll(game, diagnosticDelay, (score, football, receivedAt) => {
+          if (diagnosticGame !== game || activeSource !== 'live') return;
+          diagnosticOwnsGame = true;
+          const status = score.phase === 'post' ? 'final' : 'active';
+          history.ingest([{
+            game, status, football,
+            clock: status === 'active' ? score.clock : null,
+            period: status === 'active' && score.period > 0
+              ? (score.period > 4 ? 'OT' : 'Q' + score.period) : null,
+            awayScore: score.away_team.score, homeScore: score.home_team.score,
+          }], receivedAt);
+          publish(clock());
+        });
+      }
+    }
     publish(now);
   }
 
@@ -132,10 +156,19 @@ export function createSportsRuntime(provider, publish, clock = Date.now) {
       storyDelay = tableDelay;
       storyTunedAt = now;
     }
-    return history.project({
+    const feed = history.project({
       watchedId, delay, now, storyId: storyGameId, storyTunedAt,
       pinnedIds: [sports.gameId, ...Object.values(sports.assignments).map(({ gameId }) => gameId)],
     });
+    const watched = activeSource === 'live' && nflMeta && watchedId === nflMeta.watchedId
+      ? feed.games[watchedId]?.game : undefined;
+    if (watched?.id !== diagnosticGame?.id) {
+      nflMeta?.stop();
+      diagnosticGame = watched;
+      diagnosticOwnsGame = false;
+    }
+    diagnosticDelay = delay;
+    return feed;
   }
 
   return {
