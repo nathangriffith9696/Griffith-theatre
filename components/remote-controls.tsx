@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { GAMES, type Game } from '../lib/sports'
-import { replaySpeeds, type ReplaySpeed, type ShotFilter, type SportsSource } from '../lib/live-sports'
+import { nbaScoreSourceLabel, nbaScoreUpdateTime, replaySpeeds, type ReplaySpeed, type ShotFilter, type SportsSource } from '../lib/live-sports'
 import type { League } from '../lib/sports-branding'
 import { musicTracks } from '../lib/entertainment'
 import { screens, type Command, type Screen, type SportView, type TheatreState } from '../lib/theatre'
@@ -55,13 +55,22 @@ function GamePicker({ label, value, sports, select, disabled }: {
   </label>
 }
 
-function LiveFeedStatus({ feed }: { feed: SportsState['feed'] }) {
+function LiveFeedStatus({ feed, watchedId }: { feed: SportsState['feed']; watchedId: string | null }) {
+  const nba = feed.leagues.NBA
+  const watched = watchedId ? feed.games[watchedId] : undefined
+  const watchedSource = watched?.update?.scoreSource
+  const scoreTime = nbaScoreUpdateTime(watched?.scoreUpdatedAt)
   const statuses = (['NFL', 'NBA'] as const).map(league => ({ league, status: feed.leagues[league]?.status ?? 'loading' }))
   const messages = statuses.flatMap(({ league, status }) => {
     if (status === 'unconfigured') return [`${league} live data needs a BALLDONTLIE API key.`]
-    if (status === 'unavailable') return [`${league} live data is temporarily unavailable. Previously confirmed results may be stale.`]
+    if (status === 'unavailable') return [`${league} live data is temporarily unavailable${league === 'NBA' && nba?.primaryError ? ` (NBA.com ${nba.primaryError})` : ''}. Previously confirmed results may be stale.`]
     return []
   })
+  if (nba?.scoreSource) messages.push(`NBA scores: ${nbaScoreSourceLabel(nba.scoreSource)}${nba.primaryError ? ` (NBA.com ${nba.primaryError})` : ''}.`)
+  if (nba?.status === 'ok' && nba.liveGames === 0) {
+    messages.push('No live NBA games on the current feed.')
+  }
+  if (watchedSource && scoreTime) messages.push(`Watched score updated at ${scoreTime} · ${nbaScoreSourceLabel(watchedSource)}${watched?.stale ? ' · Stale' : ''}`)
   if (!feed.choices.length && statuses.every(({ status }) => status === 'ok')) messages.push('No live games available.')
   if (statuses.some(({ status }) => status === 'loading')) messages.push('Checking for live games…')
 
@@ -155,7 +164,7 @@ function SportsControls({ state, dispatch, disabled }: { state: TheatreState; di
     </div>
     {source === 'simulation' && <span className={styles.tag}>Simulated matchups</span>}
     {source === 'replay' && <span className={styles.tag}>Developer Replay · Fixture data</span>}
-    {source === 'live' && <LiveFeedStatus feed={sports.feed} />}
+    {source === 'live' && <LiveFeedStatus feed={sports.feed} watchedId={sports.follow ? sports.gameId : sports.watchedId} />}
     <div className={styles.segmented} role="group" aria-label="Game assignment">
       <button type="button" aria-pressed={sports.follow} disabled={disabled} onClick={() => dispatch({ type: 'sports', follow: true })}>Follow Game</button>
       <button type="button" aria-pressed={!sports.follow} disabled={disabled} onClick={() => dispatch({ type: 'sports', follow: false })}>Custom</button>

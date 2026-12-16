@@ -13,8 +13,10 @@ export function createSportsHistory() {
   const activeByLeague = new Map();
   let pinned = new Set();
 
-  function markLeague(league, status, checkedAt) {
-    leagues[league] = { status, ...(checkedAt === undefined ? {} : { checkedAt }) };
+  function markLeague(league, status, checkedAt, { scoreSource, primaryError, liveGames } = {}) {
+    leagues[league] = { status, ...(checkedAt === undefined ? {} : { checkedAt }),
+      ...(scoreSource ? { scoreSource } : {}), ...(primaryError ? { primaryError } : {}),
+      ...(liveGames === undefined ? {} : { liveGames }) };
   }
 
   function setActive(league, updates) {
@@ -41,7 +43,14 @@ export function createSportsHistory() {
       const showAt = previous && (previous.showAt > previous.receivedAt ||
         (previous.receivedAt === now && previous.update.football && normalized.football))
         ? Math.max(now, previous.showAt + footballPlayHoldMs) : now;
-      entry.history.push({ receivedAt: now, showAt, update: normalized });
+      if (update.scoreSource) {
+        const scoreSignature = JSON.stringify([update.scoreSource, update.awayScore, update.homeScore, update.period, update.stats]);
+        if (entry.scoreSignature !== scoreSignature) {
+          entry.scoreSignature = scoreSignature;
+          entry.scoreUpdatedAt = update.status === 'upcoming' ? undefined : now;
+        }
+      }
+      entry.history.push({ receivedAt: now, showAt, update: normalized, scoreUpdatedAt: entry.scoreUpdatedAt });
       if (game.league === 'NBA' && update.status === 'active') {
         const scores = entry.nbaScores ??= [];
         const previous = scores.at(-1);
@@ -99,6 +108,7 @@ export function createSportsHistory() {
         game, update, stale,
         receivedAt: observation?.receivedAt ?? null,
         releasedAt: observation ? observation.showAt + heldFor : null,
+        ...(observation?.scoreUpdatedAt === undefined ? {} : { scoreUpdatedAt: observation.scoreUpdatedAt }),
         margin,
         ...(story ? { nbaScoreStory: story } : {}),
         ...(margin.length ? { marginStartPeriod: entry.marginStartPeriod } : {}),

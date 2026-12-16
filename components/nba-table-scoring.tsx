@@ -1,4 +1,4 @@
-import type { ReleasedGame, SportsGameUpdate } from '../lib/live-sports'
+import { nbaScoreSourceLabel, nbaScoreUpdateTime, type ReleasedGame, type SportsGameUpdate } from '../lib/live-sports'
 import { nbaQuarterScoring } from '../lib/nba-quarter-scoring'
 import { BasketballCourt } from './sports-basketball'
 import { TeamLogo } from './sports-broadcast'
@@ -8,6 +8,7 @@ const sides = ['away', 'home'] as const
 
 export function NbaTableScoring({ update, released }: { update: SportsGameUpdate; released: ReleasedGame }) {
   const { game, period } = update
+  const scoreTime = nbaScoreUpdateTime(released.scoreUpdatedAt)
   const { label, selected, visible, margins } = nbaQuarterScoring(update, released)
   const scale = Math.max(1, ...margins.map(Math.abs))
   const chart = margins.map((margin, index) => `${4 + index * 112 / Math.max(1, margins.length - 1)},${24 - margin * 19 / scale}`).join(' ')
@@ -30,8 +31,9 @@ export function NbaTableScoring({ update, released }: { update: SportsGameUpdate
     </figure>
     <div className={styles.sideline}>
       <div className={styles.gameScore} aria-label="Overall game score">
-        <div className={styles.gameLabel}><strong>{update.status === 'final' ? 'Final' : period ?? 'In progress'}</strong><span>NBA.com{released.stale ? ' · Stale' : ''}</span></div>
+        <div className={styles.gameLabel}><strong>{update.status === 'final' ? 'Final' : period ?? 'In progress'}</strong><span>{update.scoreSource ? nbaScoreSourceLabel(update.scoreSource) : 'Game score'}{released.stale ? ' · Stale' : ''}</span></div>
         {sides.map(side => <div key={side} className={styles.team}><TeamLogo team={game[side]} alternate /><span>{game[side].code}</span><strong data-score-side={side}>{(side === 'away' ? update.awayScore : update.homeScore) ?? '–'}</strong></div>)}
+        {scoreTime && <small className={styles.missing}>Updated {scoreTime}</small>}
       </div>
       <div className={styles.splits}>
         <table aria-label="Quarter by quarter scoring">

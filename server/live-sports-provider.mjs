@@ -128,7 +128,7 @@ export function normalizeBallDontLieGame(league, candidate) {
   const home = normalizeTeam(league, candidate.home_team, 'home');
   if (!away || !home) return null;
 
-  const kickoffAt = league === 'NFL' ? scheduledKickoff(candidate.date) : undefined;
+  const kickoffAt = scheduledKickoff(league === 'NFL' ? candidate.date : candidate.datetime);
   const game = {
     id: 'bdl-' + leagues[league].prefix + '-' + candidate.id,
     sport: leagues[league].sport,
@@ -158,12 +158,11 @@ function retryAfter(value, now) {
   return Number.isFinite(date) ? Math.max(0, date - now) : 0;
 }
 
-export function createLiveSportsProvider({ key, fetchImpl = fetch, now = Date.now, onlyNfl = false } = {}) {
+export function createLiveSportsProvider({ key, fetchImpl = fetch, now = Date.now } = {}) {
   const apiKey = typeof key === 'string' ? key.trim() : '';
-  const enabledLeagues = onlyNfl ? ['NFL'] : leagueNames;
-  const schedules = new Map(enabledLeagues.map(league => [league, { next: 0, failures: 0 }]));
+  const schedules = new Map(leagueNames.map(league => [league, { next: 0, failures: 0 }]));
   let batch;
-  let reportedUnconfigured = false;
+  const reportedUnconfigured = new Set();
   let rateLimitedUntil = 0;
 
   async function fetchLeague(league, startedAt, signal) {
@@ -208,18 +207,19 @@ export function createLiveSportsProvider({ key, fetchImpl = fetch, now = Date.no
     }
   }
 
-  async function poll(onResult = () => {}) {
+  async function poll(onResult = () => {}, requested = leagueNames) {
     const checkedAt = now();
+    const available = leagueNames.filter(league => requested.includes(league));
     if (!apiKey) {
-      if (reportedUnconfigured) return [];
-      reportedUnconfigured = true;
-      const results = enabledLeagues.map(league => ({ league, status: 'unconfigured', updates: [], checkedAt }));
+      const results = available.filter(league => !reportedUnconfigured.has(league))
+        .map(league => ({ league, status: 'unconfigured', updates: [], checkedAt }));
+      results.forEach(({ league }) => reportedUnconfigured.add(league));
       results.forEach(result => onResult(result));
       return results;
     }
 
     if (batch || checkedAt < rateLimitedUntil) return [];
-    const due = enabledLeagues.filter(league => schedules.get(league).next <= checkedAt);
+    const due = available.filter(league => schedules.get(league).next <= checkedAt);
     if (!due.length) return [];
     const abort = new AbortController();
     batch = abort;
@@ -238,7 +238,7 @@ export function createLiveSportsProvider({ key, fetchImpl = fetch, now = Date.no
   function stop() {
     batch?.abort();
     batch = undefined;
-    reportedUnconfigured = false;
+    reportedUnconfigured.clear();
   }
 
   return { poll, stop };

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from "react"
-import type { ConfirmedShot, NbaBox, NbaTeamBox, ReleasedGame, ShotFilter, SportsGameUpdate, SportsSource } from "../lib/live-sports"
+import { nbaScoreSourceLabel, nbaScoreUpdateTime, type ConfirmedShot, type NbaBox, type NbaTeamBox, type ReleasedGame, type ShotFilter, type SportsGameUpdate, type SportsSource } from "../lib/live-sports"
 import type { SportView } from "../lib/theatre"
 import { TeamLogo } from "./sports-broadcast"
 import { NbaTableScoring } from "./nba-table-scoring"
@@ -13,8 +13,13 @@ export function sportsSourceName(source: SportsSource) {
   return source === "replay" ? "Developer Replay" : source === "live" ? "Live data" : "Simulated data"
 }
 
-function FeedLabel({ source, stale, nba }: { source: SportsSource; stale: boolean; nba: boolean }) {
-  return <p className={styles.feed} data-stale={stale}>{nba && source === "live" ? "NBA.com" : sportsSourceName(source)}{stale && <span>Stale</span>}</p>
+function FeedLabel({ source, released }: { source: SportsSource; released: ReleasedGame }) {
+  const { scoreUpdatedAt, stale, update } = released
+  const time = nbaScoreUpdateTime(scoreUpdatedAt)
+  return <p className={styles.feed} data-stale={stale}>
+    {update?.scoreSource ? nbaScoreSourceLabel(update.scoreSource) : sportsSourceName(source)}
+    {time && <span>Updated {time}</span>}{stale && <span>Stale</span>}
+  </p>
 }
 
 function TeamScore({ update, side }: { update: SportsGameUpdate; side: "away" | "home" }) {
@@ -296,7 +301,7 @@ export function SportsLiveView({ released, view, source, now, shotFilter = "all"
   const { game, update, stale } = released
   if (!update) return (
     <section className={styles.sync} aria-label="Syncing to broadcast">
-      <FeedLabel source={source} stale={stale} nba={game.league === "NBA"} />
+      <FeedLabel source={source} released={released} />
       <div className={styles.syncTeams}>
         <TeamLogo team={game.away} alternate /><span>at</span><TeamLogo team={game.home} alternate />
       </div>
@@ -305,25 +310,26 @@ export function SportsLiveView({ released, view, source, now, shotFilter = "all"
   )
 
   if (table && view === "visual" && source === "live" && game.league === "NBA" &&
-      update.status === "active" && !update.shots?.length) {
+      update.status === "active" && (stale || !update.shots?.length)) {
     return <NbaTableScoring update={update} released={released} />
   }
   const final = update.status === "final"
   const wide = view === "visual" && !final
   const nbaStats = game.league === "NBA" && view === "stats"
+  const box = stale ? undefined : update.nbaBox
   return (
-    <section className={styles.live} data-live-layout={wide ? "visual" : nbaStats && update.nbaBox ? "nba-stats" : view} data-live-postgame={final ? "" : undefined} aria-label={`${game.away.fullName} at ${game.home.fullName}`}>
-      <header className={styles.header}><h2>{final ? "Game summary" : game.league}</h2><FeedLabel source={source} stale={stale} nba={game.league === "NBA"} /></header>
+    <section className={styles.live} data-live-layout={wide ? "visual" : nbaStats && box ? "nba-stats" : view} data-live-postgame={final ? "" : undefined} aria-label={`${game.away.fullName} at ${game.home.fullName}`}>
+      <header className={styles.header}><h2>{final ? "Game summary" : game.league}</h2><FeedLabel source={source} released={released} /></header>
       {wide && (game.sport === "football"
         ? <LiveFootball update={update} releasedAt={released.releasedAt} now={now} />
         : <LiveBasketball update={update} released={released} now={now} filter={shotFilter} />)}
       <LiveScoreboard update={update} source={source} />
-      {nbaStats && !update.nbaBox && <p className={styles.unavailable}>Player statistics unavailable</p>}
-      {(view === "stats" || final) && (nbaStats && update.nbaBox ? <NbaPlayers game={game} box={update.nbaBox} />
-        : final && game.league === "NBA" && update.nbaBox ? <NbaTeamTotals game={game} box={update.nbaBox} />
+      {nbaStats && !box && <p className={styles.unavailable}>Player statistics unavailable</p>}
+      {(view === "stats" || final) && (nbaStats && box ? <NbaPlayers game={game} box={box} />
+        : final && game.league === "NBA" && box ? <NbaTeamTotals game={game} box={box} />
         : (!nbaStats || !!update.stats?.length || !!update.leaders?.length) && <Stats update={update} />)}
       {final && game.sport === "basketball" && !nbaStats && <Margin released={released} />}
-      {!wide && !(nbaStats && update.nbaBox) && update.play && <p className={styles.play}>{update.play}</p>}
+      {!wide && !(nbaStats && box) && update.play && <p className={styles.play}>{update.play}</p>}
     </section>
   )
 }

@@ -1,5 +1,6 @@
 import { providerTeam } from '../lib/sports-branding.ts';
 import { normalizeConfirmedShot } from './sports-events.mjs';
+import { scheduledKickoff } from './sports-kickoff.mjs';
 
 const liveData = 'https://cdn.nba.com/static/json/liveData/';
 const isGameId = id => typeof id === 'string' && /^\d{10}$/.test(id);
@@ -17,7 +18,9 @@ function normalizeGame(row) {
   const home = providerTeam('NBA', undefined, row.homeTeam?.teamTricode ?? '');
   const status = [null, 'upcoming', 'active', 'final'][row.gameStatus];
   if (!away || !home || away.id === home.id) return null;
-  const game = { id: row.gameId, sport: 'basketball', league: 'NBA', away, home, openingScore: [0, 0] };
+  const kickoffAt = scheduledKickoff(row.gameTimeUTC);
+  const game = { id: row.gameId, sport: 'basketball', league: 'NBA', away, home, openingScore: [0, 0],
+    ...(kickoffAt === undefined ? {} : { kickoffAt }) };
   const period = count(row.period);
   const awayPeriods = periodScores(row.awayTeam);
   const homePeriods = periodScores(row.homeTeam);
@@ -27,12 +30,28 @@ function normalizeGame(row) {
     away: awayPeriods.get(p) ?? '–', home: homePeriods.get(p) ?? '–',
   }));
   return {
-    game, status, clock: null, stats,
+    game, status, clock: null, stats, scoreSource: 'nba',
     period: status === 'active' && period > 0 ? /^half/i.test(row.gameStatusText ?? '') ? 'Halftime'
       : period < 5 ? 'Q' + period : period === 5 ? 'OT' : (period - 4) + 'OT' : null,
     awayScore: status === 'upcoming' ? null : count(row.awayTeam.score),
     homeScore: status === 'upcoming' ? null : count(row.homeTeam.score),
   };
+}
+
+function selectedIndex(updates, selected) {
+  if (!selected) return -1;
+  const identity = selected.game;
+  if (!Number.isFinite(identity?.kickoffAt)) {
+    return selected.requiresTipoff ? -1 : updates.findIndex(({ game }) => game.id === selected.id);
+  }
+  const matches = updates.flatMap(({ game }, index) =>
+    game.home.id === identity.home.id && game.away.id === identity.away.id &&
+    game.kickoffAt === identity.kickoffAt ? [index] : []);
+  return matches.length === 1 ? matches[0] : -1;
+}
+
+function keepSelection(update, selected) {
+  return { ...update, game: { ...update.game, id: selected.id } };
 }
 
 function boxTeam(team) {
@@ -74,12 +93,13 @@ export function createNbaLiveProvider({
   let next = 0;
   let batch;
   let failures = 0;
+  let failure;
 
-  function watch(id) {
-    const gameId = isGameId(id) ? id : undefined;
+  function watch(id, game) {
+    const gameId = isGameId(id) || /^bdl-nba-\d+$/.test(id ?? '') ? id : undefined;
     if (gameId === selected?.id) return;
     selected?.request?.abort();
-    selected = gameId ? { id: gameId } : undefined;
+    selected = gameId ? { id: gameId, game, requiresTipoff: !isGameId(gameId) || !!failure } : undefined;
     next = 0;
   }
 
@@ -90,7 +110,7 @@ export function createNbaLiveProvider({
     });
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error('NBA feed unavailable');
+      throw Object.assign(new Error('NBA feed unavailable'), { httpStatus: response.status });
     }
     return response.json();
   }
@@ -99,7 +119,12 @@ export function createNbaLiveProvider({
     const request = new AbortController();
     watched.request = request;
     const { signal } = request;
-    const id = watched.id;
+    const id = current.game.id;
+    if (watched.detailId !== id) {
+      watched.detailId = id;
+      watched.box = undefined;
+      watched.shots = undefined;
+    }
     const [box, plays] = await Promise.allSettled([
       get(`boxscore/boxscore_${id}.json`, signal),
       playByPlay ? get(`playbyplay/playbyplay_${id}.json`, signal) : undefined,
@@ -130,21 +155,40 @@ export function createNbaLiveProvider({
       if (!Array.isArray(payload.scoreboard?.games)) throw new Error('Invalid NBA scoreboard');
       const updates = payload.scoreboard.games.map(normalizeGame).filter(Boolean);
       const watched = selected;
-      const index = watched ? updates.findIndex(({ game }) => game.id === watched.id) : -1;
-      if (index >= 0 && updates[index].status !== 'upcoming') {
-        const update = await details(watched, updates[index]);
-        if (update) updates[index] = update;
+      const index = selectedIndex(updates, watched);
+      if (index >= 0) {
+        const current = updates[index];
+        const update = current.status === 'upcoming' ? current : await details(watched, current);
+        if (selected === watched) updates[index] = keepSelection(update ?? current, watched);
       }
       failures = 0;
-      if (!request.signal.aborted) receive({ league: 'NBA', status: 'ok', updates, checkedAt: now() });
-    } catch {
+      if (!request.signal.aborted) {
+        failure = undefined;
+        receive({ league: 'NBA', status: 'ok', scoreSource: 'nba', updates, checkedAt: now() });
+      }
+    } catch (error) {
       if (request.signal.aborted) return;
       failures++;
       next = now() + Math.min(120_000, interval * 2 ** Math.min(failures, 4));
-      receive({ league: 'NBA', status: 'unavailable', updates: [], checkedAt: now() });
+      const code = error.cause?.code;
+      const primaryError = Number.isInteger(error.httpStatus) ? `HTTP ${error.httpStatus}`
+        : error.name === 'TimeoutError' ? 'Request timed out'
+        : typeof code === 'string' && /^[A-Z_0-9]+$/.test(code) ? `Network error (${code})`
+        : 'Invalid response or network error';
+      failure = { league: 'NBA', status: 'unavailable', primaryError, updates: [], checkedAt: now() };
+      if (selected) selected.requiresTipoff = true;
+      receive(failure);
     } finally {
       if (batch === request) batch = undefined;
     }
+  }
+
+  function fallback(result) {
+    const updates = result.updates.map(update => ({ ...update, scoreSource: 'balldontlie' }));
+    const exact = selected && !isGameId(selected.id) ? updates.findIndex(({ game }) => game.id === selected.id) : -1;
+    const index = exact >= 0 ? exact : selectedIndex(updates, selected);
+    if (index >= 0) updates[index] = keepSelection(updates[index], selected);
+    return { ...result, scoreSource: 'balldontlie', primaryError: failure?.primaryError, updates };
   }
 
   function stop() {
@@ -153,7 +197,8 @@ export function createNbaLiveProvider({
     watch(undefined);
     next = 0;
     failures = 0;
+    failure = undefined;
   }
 
-  return { poll, watch, stop };
+  return { poll, watch, stop, fallback, get failure() { return failure; } };
 }

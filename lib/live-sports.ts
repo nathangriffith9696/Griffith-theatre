@@ -5,7 +5,14 @@ export type SportsSource = 'simulation' | 'live' | 'replay'
 export const replaySpeeds = [1, 2, 5, 10, 20] as const
 export type ReplaySpeed = typeof replaySpeeds[number]
 export type GameStatus = 'upcoming' | 'active' | 'final'
-export type LeagueFeed = { status: 'loading' | 'ok' | 'unavailable' | 'unconfigured'; checkedAt?: number }
+export type NbaScoreSource = 'nba' | 'balldontlie'
+export type LeagueFeed = {
+  status: 'loading' | 'ok' | 'unavailable' | 'unconfigured'
+  checkedAt?: number
+  scoreSource?: NbaScoreSource
+  primaryError?: string
+  liveGames?: number
+}
 export type GameStat = { label: string; away: string | number; home: string | number }
 export type FootballPosition = {
   possession: 'away' | 'home'; yard: number; direction: 1 | -1
@@ -29,6 +36,7 @@ export type SportsGameUpdate = {
   clock: string | null
   awayScore: number | null
   homeScore: number | null
+  scoreSource?: NbaScoreSource
   play?: string
   stats?: GameStat[]
   leaders?: string[]
@@ -44,6 +52,7 @@ export type ReleasedGame = {
   stale: boolean
   receivedAt: number | null
   releasedAt: number | null
+  scoreUpdatedAt?: number
   nbaScoreStory?: string
   marginStartPeriod?: string | null
   margin: { at: number; value: number }[]
@@ -56,3 +65,11 @@ export type SportsFeed = {
   games: Record<string, ReleasedGame>
 }
 export const emptySportsFeed: SportsFeed = { leagues: {}, choices: [], games: {} }
+
+export function nbaScoreSourceLabel(source: NbaScoreSource) {
+  return source === 'nba' ? 'NBA.com' : 'BALLDONTLIE'
+}
+
+export function nbaScoreUpdateTime(time: number | undefined) {
+  return time === undefined ? null : new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+}

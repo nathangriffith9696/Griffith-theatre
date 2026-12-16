@@ -102,10 +102,13 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
     const requestedGeneration = generation;
     try {
       const delivered = new Set();
-      const receive = ({ league, status, updates, checkedAt }) => {
+      const receive = ({ league, status, updates, checkedAt, scoreSource, primaryError }) => {
         if (requestedGeneration !== generation || delivered.has(league)) return;
         delivered.add(league);
-        history.markLeague(league, status, checkedAt);
+        history.markLeague(league, status, checkedAt, {
+          scoreSource, primaryError,
+          liveGames: league === 'NBA' && status === 'ok' ? updates.filter(update => update.status === 'active').length : undefined,
+        });
         if (status === 'ok') {
           history.ingest(updates.filter(({ game }) =>
             !diagnosticOwnsGame || nflMeta.status !== 'tracking' || game.id !== diagnosticGame?.id), checkedAt ?? clock());
@@ -151,7 +154,6 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
 
   function project(sports, delay, now) {
     const watchedId = sports.follow ? sports.gameId ?? sports.watchedId : sports.watchedId;
-    if (activeSource === 'live') provider?.watch?.(watchedId);
     const tableGame = activeSource === 'live' ? (sports.follow ? sports.gameId : sports.assignments.table.gameId) : undefined;
     const tableDelay = tableGame && tableGame === watchedId ? delay : 0;
     if (tableGame !== storyGameId || tableDelay !== storyDelay) {
@@ -163,6 +165,7 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
       watchedId, delay, now, storyId: storyGameId, storyTunedAt,
       pinnedIds: [sports.gameId, ...Object.values(sports.assignments).map(({ gameId }) => gameId)],
     });
+    if (activeSource === 'live') provider?.watch?.(watchedId, watchedId ? feed.games[watchedId]?.game : undefined);
     const selected = activeSource === 'live' && watchedId ? feed.games[watchedId]?.game : undefined;
     const watched = nflMeta && selected?.league === 'NFL' ? selected : undefined;
     if (watched?.id !== diagnosticGame?.id || watched?.kickoffAt !== diagnosticGame?.kickoffAt ||

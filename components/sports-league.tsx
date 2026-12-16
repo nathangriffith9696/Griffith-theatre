@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { leagueGames, simulateLeagueGame, type Game } from "../lib/sports"
-import type { ReleasedGame, SportsFeed, SportsSource } from "../lib/live-sports"
+import { nbaScoreSourceLabel, type NbaScoreSource, type ReleasedGame, type SportsFeed, type SportsSource } from "../lib/live-sports"
 import type { League } from "../lib/sports-branding"
 import type { Presentation } from "../lib/theatre"
 import { TeamLogo, type BroadcastProps } from "./sports-broadcast"
@@ -82,13 +82,14 @@ function LeagueMatchup({ row }: { row: LeagueRow }) {
   )
 }
 
-function LeagueBoard({ league, rows, elapsedMs, presentation, source, empty }: {
+function LeagueBoard({ league, rows, elapsedMs, presentation, source, empty, scoreSource }: {
   league: League
   rows: LeagueRow[]
   elapsedMs: number
   presentation: Presentation
   source: SportsSource
   empty?: string
+  scoreSource?: NbaScoreSource
 }) {
   const { ref, pageSize } = usePageSize()
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
@@ -96,7 +97,7 @@ function LeagueBoard({ league, rows, elapsedMs, presentation, source, empty }: {
   const first = Math.min(page * pageSize, Math.max(0, rows.length - pageSize))
   const shown = rows.slice(first, first + pageSize)
   const sourceLabel = source === "simulation" ? "Simulated data" : source === "replay" ? "Developer Replay"
-    : league === "NBA" ? "NBA.com" : "Live data"
+    : scoreSource ? nbaScoreSourceLabel(scoreSource) : "Live data"
 
   return (
     <section ref={ref} className={styles.league} data-sports-league={league} data-presentation={presentation} aria-label={`${league} scoreboard`}>
@@ -170,5 +171,6 @@ export function LiveSportsLeague({ league, feed, watchedId, elapsedMs, presentat
     : status === "unconfigured" ? `${league} feed is not configured`
     : status === "loading" ? `Checking ${league} games…` : "No live games available"
 
-  return <LeagueBoard league={league} rows={rows} elapsedMs={elapsedMs} presentation={presentation} source={source} empty={empty} />
+  return <LeagueBoard league={league} rows={rows} elapsedMs={elapsedMs} presentation={presentation} source={source} empty={empty}
+    scoreSource={feed.leagues[league]?.scoreSource} />
 }
