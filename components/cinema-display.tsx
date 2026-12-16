@@ -26,6 +26,56 @@ export function MoviePoster({ movie }: { movie: CinemaMovie }) {
   </div>
 }
 
+type PosterFrame = { movie: CinemaMovie; unavailable?: boolean }
+
+function LobbyPortrait({ movie }: { movie: CinemaMovie }) {
+  const [frame, setFrame] = useState<{ current: PosterFrame; outgoing?: PosterFrame }>({ current: { movie } })
+
+  useEffect(() => {
+    if (movie.id === frame.current.movie.id && movie.poster === frame.current.movie.poster) return
+    let cancelled = false
+    const show = (unavailable = false) => {
+      if (!cancelled) setFrame(({ current }) => ({ current: { movie, unavailable }, outgoing: current }))
+    }
+    const image = movie.poster ? new Image() : undefined
+    if (image && movie.poster) {
+      // Keep the current poster visible until the incoming artwork is ready.
+      if (typeof image.decode === 'function') {
+        image.src = movie.poster
+        void image.decode().then(() => show(), () => show(true))
+      } else {
+        image.onload = () => show()
+        image.onerror = () => show(true)
+        image.src = movie.poster
+      }
+    } else {
+      show()
+    }
+    return () => { cancelled = true }
+  }, [movie, frame.current])
+
+  function portrait({ movie: entry, unavailable }: PosterFrame, outgoing: boolean) {
+    return <div key={entry.id + (entry.poster ?? '')}
+      className={`${styles.screen} ${styles.portrait} ${styles.lobbyFrame}`}
+      aria-hidden={outgoing || undefined}
+      inert={outgoing || undefined}
+      data-cinema-transition={outgoing ? 'outgoing' : frame.outgoing ? 'incoming' : undefined}>
+      <MoviePoster movie={unavailable ? { ...entry, poster: undefined } : entry} />
+      <div className={styles.info}>
+        <p className={styles.label}>Cinema Lobby{entry.source === 'demo' && ' · Demo'}</p>
+        <h1>{entry.title}</h1>
+        <p className={styles.meta}>{entry.year ?? 'Year unavailable'}</p>
+        {entry.source === 'tmdb' && <CinemaCredits />}
+      </div>
+    </div>
+  }
+
+  return <section className={styles.lobbyPortrait} data-cinema-movie={frame.current.movie.id} data-cinema-phase="lobby">
+    {frame.outgoing && portrait(frame.outgoing, true)}
+    {portrait(frame.current, false)}
+  </section>
+}
+
 export function CinemaDisplay({ cinema, screen, now }: { cinema: CinemaPlayback; screen: Screen; now: number }) {
   const [lobby, setLobby] = useState(demos)
   const selected = cinema.movie
@@ -48,15 +98,16 @@ export function CinemaDisplay({ cinema, screen, now }: { cinema: CinemaPlayback;
   }
 
   const index = Math.floor(now / 9000) + Number(screen === 'right')
-  const movie = selected ?? lobby[index % lobby.length]
+  if (!selected) return <LobbyPortrait movie={lobby[index % lobby.length]} />
+  const movie = selected
   const { position, remaining, finished } = cinemaPosition(cinema, now)
   const status = finished ? 'Finished' : cinema.playing ? 'Playing' : cinema.hasStarted ? 'Paused' : 'Ready to start'
   const runtime = cinema.runtime ?? 0
   return <section className={`${styles.screen} ${screen === 'table' ? styles.landscape : styles.portrait}`}
-    data-cinema-movie={movie.id} data-cinema-phase={selected ? 'selected' : 'lobby'}>
+    data-cinema-movie={movie.id} data-cinema-phase="selected">
     <MoviePoster key={movie.id} movie={movie} />
     <div className={styles.info}>
-      <p className={styles.label}>{selected ? status : 'Cinema Lobby'}{movie.source === 'demo' && ' · Demo'}</p>
+      <p className={styles.label}>{status}{movie.source === 'demo' && ' · Demo'}</p>
       <h1>{movie.title}</h1>
       <p className={styles.meta}>{movie.year ?? 'Year unavailable'}</p>
       {screen === 'table' && <div className={styles.timing}>

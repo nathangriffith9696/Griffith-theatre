@@ -63,6 +63,10 @@ test('Cinema stays at zero for two real minutes, then syncs start, adjustment, r
     return movies.length === 2 && movies[0] !== movies[1];
   });
   await capture(preview, 'cinema-lobby');
+  const incoming = left.locator('[data-cinema-transition="incoming"]');
+  await incoming.waitFor({ timeout: 12_000 });
+  assert.equal(await incoming.evaluate(element => getComputedStyle(element).animationDuration), '1.25s');
+  assert.equal(await left.locator('[data-cinema-transition="outgoing"]').getAttribute('aria-hidden'), 'true');
 
   await phone.getByRole('combobox', { name: /^Movie/ }).selectOption('afterlight');
   for (const page of [left, right, table]) await page.getByRole('heading', { name: 'Afterlight', exact: true }).waitFor();
