@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { chromium } from 'playwright';
 import { createCinemaCatalog } from '../server/cinema-catalog.mjs';
+import { shuffleCinemaLobby } from '../lib/cinema.ts';
 import { createDataDirectory, findChromium, open, startTheatre } from './harness.mjs';
 
 test('TMDB search distinguishes years, shares lobby requests, and keeps the token on the server', async t => {
@@ -18,7 +19,12 @@ test('TMDB search distinguishes years, shares lobby requests, and keeps the toke
   const catalog = createCinemaCatalog({ token: 'server-only-fixture', fetchImpl: async (url, init) => {
     assert.equal(init.headers.Authorization, 'Bearer server-only-fixture');
     requests.push(url);
-    return Response.json(url.includes('/movie/2?') ? { ...rows[1], runtime: 127 } : { results: rows });
+    if (url.includes('/movie/2?')) return Response.json({ ...rows[1], runtime: 127 });
+    if (url.includes('1970-01-01')) return Response.json({ results: [rows[0],
+      { id: 3, title: 'Classic', release_date: '1975-01-01', poster_path: '/classic.jpg' }] });
+    if (url.includes('2000-01-01')) return Response.json({ results: [
+      { id: 4, title: 'Older Favorite', release_date: '2005-01-01', poster_path: '/favorite.jpg' }] });
+    return Response.json({ results: rows });
   } });
   const server = createServer((request, response) => void catalog.handle(request, response));
   server.listen(0, '127.0.0.1');
@@ -31,7 +37,13 @@ test('TMDB search distinguishes years, shares lobby requests, and keeps the toke
   assert.ok(!JSON.stringify(results).includes('server-only-fixture'));
   const lobby = await Promise.all([get('/api/cinema/lobby'), get('/api/cinema/lobby')]);
   assert.deepEqual(lobby[0], lobby[1]);
+  assert.deepEqual(lobby[0].movies.map(movie => movie.year), [1984, 2024, 1975, 2005]);
   assert.equal(requests.filter(url => url.includes('/movie/popular')).length, 1);
+  assert.equal(requests.filter(url => url.includes('/discover/movie')).length, 2);
+  const movies = lobby[0].movies;
+  assert.deepEqual(shuffleCinemaLobby(movies, 1), shuffleCinemaLobby(movies, 1));
+  assert.notDeepEqual(shuffleCinemaLobby(movies, 1), shuffleCinemaLobby(movies, 2));
+  assert.deepEqual(new Set(shuffleCinemaLobby(movies, 2)), new Set(movies));
   assert.equal((await get('/api/cinema/movie/tmdb-2')).movie.duration, 7620);
   assert.equal(catalog.findMovie('tmdb-2').poster, 'https://image.tmdb.org/t/p/w780/example2.jpg');
 });

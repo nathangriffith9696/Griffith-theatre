@@ -1,8 +1,14 @@
 import { movieCatalog } from '../lib/entertainment.ts';
+import { cinemaLobbyRefreshInterval } from '../lib/cinema.ts';
 
-const staleAfter = 10 * 60_000;
 const demo = movieCatalog.map(movie => ({ ...movie, source: 'demo' }));
 const api = 'https://api.themoviedb.org/3';
+const lobbyPaths = [
+  '/movie/popular?language=en-US',
+  ...[['1970-01-01', '1999-12-31'], ['2000-01-01', '2019-12-31']].map(([start, end]) =>
+    '/discover/movie?language=en-US&sort_by=popularity.desc&include_adult=false&vote_count.gte=300' +
+    '&primary_release_date.gte=' + start + '&primary_release_date.lte=' + end),
+];
 
 function movieFromApi(row, size = 'w780') {
   if (!Number.isSafeInteger(row?.id) || row.id < 1 || typeof row.title !== 'string' || !row.title.trim()) return null;
@@ -24,7 +30,7 @@ export function createCinemaCatalog({ token, fetchImpl = fetch } = {}) {
 
   async function fetchCached(path) {
     const cached = cache.get(path);
-    if (cached && Date.now() - cached.at < staleAfter) return cached.value;
+    if (cached && Date.now() - cached.at < cinemaLobbyRefreshInterval) return cached.value;
     if (requests.has(path)) return requests.get(path);
     const pending = (async () => {
       const response = await fetchImpl(api + path, {
@@ -39,6 +45,26 @@ export function createCinemaCatalog({ token, fetchImpl = fetch } = {}) {
     })();
     requests.set(path, pending);
     try { return await pending; } finally { requests.delete(path); }
+  }
+
+  async function lobbyMovies() {
+    const groups = await Promise.allSettled(lobbyPaths.map(async path => {
+      const data = await fetchCached(path);
+      if (!Array.isArray(data.results)) throw new Error('Invalid catalog response');
+      return data.results.filter(row => row?.adult !== true)
+        .map(row => movieFromApi(row)).filter(movie => movie?.poster);
+    }));
+    const movies = new Map();
+    for (const group of groups) {
+      if (group.status !== 'fulfilled') continue;
+      let added = 0;
+      for (const movie of group.value) {
+        if (movies.has(movie.id)) continue;
+        movies.set(movie.id, movie);
+        if (++added === 18) break;
+      }
+    }
+    return [...movies.values()];
   }
 
   const findMovie = id => selected.get(id) ?? demo.find(movie => movie.id === id);
@@ -69,14 +95,21 @@ export function createCinemaCatalog({ token, fetchImpl = fetch } = {}) {
     const query = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
     const matches = demo.filter(movie => lobby || (movie.title + ' ' + movie.year).toLowerCase().includes(query.toLowerCase()));
     if (!key) return reply(200, { movies: matches, status: 'demo' });
+    if (lobby) {
+      const movies = await lobbyMovies();
+      return reply(200, {
+        movies: movies.length < 2 ? [...movies, ...demo] : movies,
+        status: movies.length ? 'tmdb' : 'unavailable',
+      });
+    }
     if (!lobby && query.length < 2) return reply(200, { movies: [], status: 'tmdb' });
     try {
-      const path = lobby ? '/movie/popular?language=en-US' : '/search/movie?language=en-US&include_adult=false&query=' + encodeURIComponent(query);
+      const path = '/search/movie?language=en-US&include_adult=false&query=' + encodeURIComponent(query);
       const data = await fetchCached(path);
       if (!Array.isArray(data.results)) throw new Error('Invalid catalog response');
       const movies = data.results.filter(row => row?.adult !== true)
-        .map(row => movieFromApi(row, lobby ? 'w780' : 'w185')).filter(movie => movie && (!lobby || movie.poster)).slice(0, 18);
-      return reply(200, { movies: lobby && movies.length < 2 ? [...movies, ...demo] : movies, status: 'tmdb' });
+        .map(row => movieFromApi(row, 'w185')).filter(Boolean).slice(0, 18);
+      return reply(200, { movies, status: 'tmdb' });
     } catch {
       return reply(200, { movies: matches, status: 'unavailable' });
     }

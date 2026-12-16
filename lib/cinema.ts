@@ -20,6 +20,25 @@ export type CinemaPlayback = {
   offset: number
 }
 
+export const cinemaPosterInterval = 9000
+export const cinemaLobbyRefreshInterval = 10 * 60_000
+
+export function shuffleCinemaLobby(movies: CinemaMovie[], pass: number) {
+  // Both screens use the same shuffle for a given server-time pass.
+  const shuffled = [...movies]
+  let seed = pass | 0
+  for (let index = shuffled.length - 1; index > 0; index--) {
+    seed = (seed + 0x6D2B79F5) | 0
+    let random = Math.imul(seed ^ (seed >>> 15), seed | 1)
+    random ^= random + Math.imul(random ^ (random >>> 7), random | 61)
+    const target = ((random ^ (random >>> 14)) >>> 0) % (index + 1)
+    const movie = shuffled[index]
+    shuffled[index] = shuffled[target]
+    shuffled[target] = movie
+  }
+  return shuffled
+}
+
 export function cinemaPosition(playback: CinemaPlayback, now: number) {
   const elapsed = playback.offset + (playback.playing ? Math.max(0, now - playback.startedAt) / 1000 : 0)
   const position = Math.min(playback.runtime ?? Infinity, elapsed)

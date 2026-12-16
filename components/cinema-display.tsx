@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { cinemaPosition, tmdbAttribution, tmdbLogo, type CinemaMovie, type CinemaPlayback } from '../lib/cinema'
+import { useEffect, useMemo, useState } from 'react'
+import { cinemaLobbyRefreshInterval, cinemaPosition, cinemaPosterInterval, shuffleCinemaLobby, tmdbAttribution, tmdbLogo, type CinemaMovie, type CinemaPlayback } from '../lib/cinema'
 import { formatPlaybackTime, movieCatalog } from '../lib/entertainment'
 import type { Screen } from '../lib/theatre'
 import demoStyle from './entertainment-display.module.css'
@@ -79,12 +79,17 @@ export function CinemaDisplay({ cinema, screen, now }: { cinema: CinemaPlayback;
   useEffect(() => {
     if (selected || screen === 'table') return
     const abort = new AbortController()
-    fetch('/api/cinema/lobby', { signal: abort.signal })
+    const refresh = () => fetch('/api/cinema/lobby', { signal: abort.signal })
       .then(response => response.ok ? response.json() : null)
       .then(data => { if (!abort.signal.aborted && data?.movies?.length) setLobby(data.movies) })
       .catch(() => {})
-    return () => abort.abort()
+    void refresh()
+    const timer = window.setInterval(refresh, cinemaLobbyRefreshInterval)
+    return () => { clearInterval(timer); abort.abort() }
   }, [screen, selected, cinema.catalogVersion])
+  const slot = Math.floor(now / cinemaPosterInterval)
+  const pass = Math.floor(slot / lobby.length)
+  const rotation = useMemo(() => shuffleCinemaLobby(lobby, pass), [lobby, pass])
 
   if (screen === 'table' && !selected) {
     return <section className={styles.lobby} aria-label="Cinema Lobby">
@@ -94,8 +99,8 @@ export function CinemaDisplay({ cinema, screen, now }: { cinema: CinemaPlayback;
     </section>
   }
 
-  const index = Math.floor(now / 9000) + Number(screen === 'right')
-  if (!selected) return <LobbyPortrait movie={lobby[index % lobby.length]} />
+  const index = slot + Number(screen === 'right')
+  if (!selected) return <LobbyPortrait movie={rotation[index % rotation.length]} />
   if (screen !== 'table') return <section className={`${styles.screen} ${styles.portrait}`}
     data-cinema-movie={selected.id} data-cinema-phase="selected">
     <MoviePoster key={selected.id} movie={selected} artworkOnly />
