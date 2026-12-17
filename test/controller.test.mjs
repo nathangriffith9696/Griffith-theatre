@@ -40,6 +40,37 @@ test('invalid settings updates leave the saved state and broadcasts intact', (co
   assert.deepEqual(theatre.snapshot().state.settings, saved);
 });
 
+test('relative broadcast delays accumulate across clients and stop at both limits', (context) => {
+  const theatre = controller();
+  context.after(theatre.close);
+  const adjust = (seconds, client) => theatre.handle({ type: 'settings', adjustBroadcastDelay: seconds }, client);
+  assert.deepEqual(adjust(-5, 'phone'), { ok: true });
+  assert.deepEqual(adjust(5, 'phone'), { ok: true });
+  assert.deepEqual(adjust(5, 'remote'), { ok: true });
+  assert.deepEqual(theatre.handle({ type: 'settings', broadcastDelay: 178 }), { ok: true });
+  assert.deepEqual(adjust(5, 'remote'), { ok: true });
+  assert.deepEqual(adjust(-5, 'phone'), { ok: true });
+  assert.deepEqual(theatre.outcomes.map(({ state }) => state.settings.broadcastDelay), [0, 5, 10, 178, 180, 175]);
+  assert.equal(theatre.database.get('settings').broadcastDelay, 175);
+});
+
+test('invalid and conflicting relative delays leave settings and broadcasts intact', (context) => {
+  const theatre = controller();
+  context.after(theatre.close);
+  assert.deepEqual(theatre.handle({ type: 'settings', broadcastDelay: 45 }), { ok: true });
+  const saved = theatre.database.get('settings');
+  for (const command of [
+    { adjustBroadcastDelay: 10 },
+    { adjustBroadcastDelay: '5' },
+    { adjustBroadcastDelay: -5, broadcastDelay: 45 },
+  ]) {
+    assert.equal(theatre.handle({ type: 'settings', ...command }).ok, false);
+  }
+  assert.equal(theatre.outcomes.length, 1);
+  assert.deepEqual(theatre.database.get('settings'), saved);
+  assert.deepEqual(theatre.snapshot().state.settings, saved);
+});
+
 test('simulated game clocks and scores are stable during broadcast delay and after the final', () => {
   for (const id of ['cin-cle', 'bos-cle']) {
     const game = getGame(id);

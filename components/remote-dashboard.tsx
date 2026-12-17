@@ -188,7 +188,7 @@ export function RemoteDashboard({ page }: { page: 'remote' | 'settings' }) {
         <div className={styles.stack}>
           <Section title="Presentation" icon="settings"><PresentationPicker presentation={state.settings.presentation} dispatch={dispatch} disabled={disabled} /></Section>
           <Section title="Sports timing" icon="sports"><div className={styles.form}>
-            <DelayField key={state.settings.broadcastDelay} delay={state.settings.broadcastDelay} dispatch={dispatch} disabled={disabled} />
+            <DelayField delay={state.settings.broadcastDelay} dispatch={dispatch} disabled={disabled} />
             <p className={styles.muted}>Match the delay to the main TV broadcast. In Live, only the watched matchup is delayed.</p>
           </div></Section>
         </div>

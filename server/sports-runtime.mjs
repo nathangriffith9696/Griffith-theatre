@@ -15,8 +15,8 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
   let replayPlaying = false;
   let replaySpeed = 1;
   let storyGameId;
-  let storyDelay;
   let storyTunedAt;
+  let storyTuneDelay;
   let diagnosticGame;
   let diagnosticDelay = 0;
   let diagnosticOwnsGame = false;
@@ -171,13 +171,13 @@ export function createSportsRuntime(provider, publish, clock = Date.now, nflMeta
     }
     const tableGame = activeSource === 'live' ? (sports.follow ? sports.gameId : sports.assignments.table.gameId) : undefined;
     const tableDelay = tableGame && tableGame === watchedId ? delay : 0;
-    if (tableGame !== storyGameId || tableDelay !== storyDelay) {
+    if (tableGame !== storyGameId) {
       storyGameId = tableGame;
-      storyDelay = tableDelay;
       storyTunedAt = now;
+      storyTuneDelay = tableDelay;
     }
     const feed = history.project({
-      watchedId, delay, now, storyId: storyGameId, storyTunedAt,
+      watchedId, delay, now, storyId: storyGameId, storyTunedAt, storyTuneDelay,
       pinnedIds: [sports.gameId, ...Object.values(sports.assignments).map(({ gameId }) => gameId)],
     });
     syncGameLeague = watchedId ? feed.games[watchedId]?.game.league : undefined;

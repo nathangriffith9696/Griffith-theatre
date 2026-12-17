@@ -201,7 +201,7 @@ function SportsControls({ state, dispatch, disabled }: { state: TheatreState; di
     <ShotChartControls sports={sports} dispatch={dispatch} disabled={disabled} />
     {watched && (watched.league === 'NBA' || watched.league === 'NFL') &&
       <TvSyncControls key={source + ':' + watched.id} game={watched} disabled={disabled} />}
-    <DelayField key={settings.broadcastDelay} delay={settings.broadcastDelay} dispatch={dispatch} disabled={disabled} />
+    <DelayField quick delay={settings.broadcastDelay} dispatch={dispatch} disabled={disabled} />
     {source === 'replay' && <ReplayControls replay={sports.replay} dispatch={dispatch} disabled={disabled} />}
   </div>
 }
@@ -216,7 +216,22 @@ const nflMetaStatus = {
   tracking: 'NFLMeta matchup matched. Field timing is unverified on a live broadcast.',
 }
 
-export function DelayField({ delay, dispatch, disabled }: { delay: number; dispatch: Dispatch; disabled: boolean }) {
+type DelayFieldProps = { delay: number; dispatch: Dispatch; disabled: boolean }
+
+export function DelayField({ delay, dispatch, disabled, quick }: DelayFieldProps & { quick?: boolean }) {
+  return <div className={styles.form}>
+    {quick && <div className={styles.quickDelay} role="group" aria-label="Quick broadcast delay">
+      <span aria-live="polite" className={styles.tag} data-confirmed-delay={delay}>Current delay {delay}s</span>
+      <button className={`${styles.action} ${styles.secondary}`} type="button" disabled={disabled}
+        onClick={() => void dispatch({ type: 'settings', adjustBroadcastDelay: 5 })}>Table is ahead · add 5s</button>
+      <button className={`${styles.action} ${styles.secondary}`} type="button" disabled={disabled}
+        onClick={() => void dispatch({ type: 'settings', adjustBroadcastDelay: -5 })}>Table is behind · subtract 5s</button>
+    </div>}
+    <DelayEditor key={delay} delay={delay} dispatch={dispatch} disabled={disabled} />
+  </div>
+}
+
+function DelayEditor({ delay, dispatch, disabled }: DelayFieldProps) {
   const [seconds, setSeconds] = useState(String(delay))
   return <form className={styles.form} onSubmit={event => { event.preventDefault(); dispatch({ type: 'settings', broadcastDelay: Number(seconds) }) }}>
     <div className={styles.row}>

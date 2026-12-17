@@ -120,6 +120,8 @@
 .form label:has(input[type="checkbox"]) { display: flex; align-items: center; }
 .form input[type="checkbox"] { accent-color: var(--room-strong); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.quickDelay { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.quickDelay > span { grid-column: 1 / -1; }
 .action { border: 1px solid #6b4da0; border-radius: 9px; min-height: 44px; padding: 8px 14px; font-size: 13px; font-weight: 700; color: #f9f4ff; background: #523782; cursor: pointer; }
 .action:hover { background: #6545a0; }
 .secondary { background: #242035; border-color: #43355c; }

@@ -13,6 +13,7 @@ export function createSportsHistory() {
   const activeByLeague = new Map();
   let pinned = new Set();
   let scoreFeedVersion = 0;
+  let watchedProjection;
 
   function markLeague(league, status, checkedAt, { scoreSource, primaryError, liveGames } = {}) {
     leagues[league] = { status, ...(checkedAt === undefined ? {} : { checkedAt }),
@@ -101,13 +102,22 @@ export function createSportsHistory() {
     }
   }
 
-  function project({ watchedId, delay = 0, now = Date.now(), pinnedIds = [], storyId, storyTunedAt } = {}) {
+  function project({ watchedId, delay = 0, now = Date.now(), pinnedIds = [], storyId, storyTunedAt, storyTuneDelay } = {}) {
+    if (watchedProjection?.id !== watchedId) watchedProjection = undefined;
     pinned = new Set([watchedId, ...pinnedIds]);
     const choices = [];
     const visible = Object.create(null);
     for (const [id, entry] of games) {
       const heldFor = id === watchedId ? delay * 1000 : 0;
-      const observation = entry.history.findLast(({ showAt }) => showAt <= now - heldFor);
+      const prior = id === watchedId ? watchedProjection : undefined;
+      // A longer delay holds the displayed frame until the new cutoff catches up.
+      const cutoff = Math.max(now - heldFor, prior?.observation.showAt ?? -Infinity);
+      const observation = cutoff > now - heldFor ? prior.observation
+        : entry.history.findLast(({ showAt }) => showAt <= cutoff);
+      const releasedAt = observation === undefined ? null
+        : observation === prior?.observation ? prior.releasedAt
+        : prior && heldFor < prior.heldFor ? now : observation.showAt + heldFor;
+      if (id === watchedId && observation) watchedProjection = { id, observation, releasedAt, heldFor };
       const update = observation?.update ?? null;
       const game = entry.update.game;
       const listed = activeByLeague.get(game.league)?.has(id);
@@ -118,21 +128,21 @@ export function createSportsHistory() {
         ? selectable(update ?? entry.history[0].update)
         : selectable(entry.update) && listed !== false) choices.push(game);
 
-      const margin = entry.margin.filter(({ at }) => at <= now - heldFor);
+      const margin = entry.margin.filter(({ at }) => at <= cutoff);
       let story;
       if (id === storyId && storyTunedAt !== undefined && update?.game.league === 'NBA') {
         // Keep only the first score the viewer could see when tuning in and newer releases.
         // The latest eligible score is the same one used by the scoreboard.
-        const tuneCutoff = storyTunedAt - heldFor;
+        const tuneCutoff = storyTunedAt - (storyTuneDelay ?? heldFor / 1000) * 1000;
         const scores = entry.nbaScores ?? [];
         const baseline = scores.findLastIndex(({ receivedAt }) => receivedAt <= tuneCutoff);
-        const releasedScores = scores.slice(Math.max(0, baseline)).filter(({ receivedAt }) => receivedAt <= now - heldFor);
+        const releasedScores = scores.slice(Math.max(0, baseline)).filter(({ receivedAt }) => receivedAt <= cutoff);
         story = nbaScoreStory(update, releasedScores);
       }
       visible[id] = {
         game, update, stale,
         receivedAt: observation?.receivedAt ?? null,
-        releasedAt: observation ? observation.showAt + heldFor : null,
+        releasedAt,
         ...(observation?.scoreUpdatedAt === undefined ? {} : { scoreUpdatedAt: observation.scoreUpdatedAt }),
         margin,
         ...(story ? { nbaScoreStory: story } : {}),

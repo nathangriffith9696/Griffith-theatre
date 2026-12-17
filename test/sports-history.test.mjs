@@ -36,7 +36,9 @@ test('a simultaneous score is released elsewhere immediately while every watched
   assert.equal(project(95_000).games[watchedId].update.homeScore, 17);
   assert.equal(project(95_000).games[watchedId].update.event, 'touchdown');
   assert.equal(project(95_000).games[watchedId].releasedAt, 95_000);
-  assert.equal(project(95_000, 180).games[watchedId].update, null);
+  const held = project(95_000, 180).games[watchedId];
+  assert.equal(held.update.homeScore, 17);
+  assert.equal(held.releasedAt, 95_000);
 });
 
 test('final and stale states preserve the last eligible observation through delay changes', () => {

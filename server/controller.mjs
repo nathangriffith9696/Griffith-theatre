@@ -49,8 +49,14 @@ function updateSettings(settings, command) {
     settings.presentation = command.presentation;
   }
   if (own(command, 'broadcastDelay')) {
+    requireValue(!own(command, 'adjustBroadcastDelay'), 'Choose either a new delay or a five-second adjustment.');
     requireValue(Number.isFinite(command.broadcastDelay) && command.broadcastDelay >= 0 && command.broadcastDelay <= 180, 'Enter a broadcast delay from 0 to 180 seconds.');
     settings.broadcastDelay = command.broadcastDelay;
+  }
+  if (own(command, 'adjustBroadcastDelay')) {
+    const adjustment = command.adjustBroadcastDelay;
+    requireValue(adjustment === 5 || adjustment === -5, 'Adjust the broadcast delay by five seconds.');
+    settings.broadcastDelay = Math.max(0, Math.min(180, settings.broadcastDelay + adjustment));
   }
   if (own(command, 'favoriteTeams')) {
     const favorites = command.favoriteTeams;

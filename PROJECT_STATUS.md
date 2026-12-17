@@ -76,6 +76,8 @@ Install and run as described in [Readme.md](Readme.md). Simulation and Developer
 
 ## Verification
 
+- **Quick broadcast delay** adds immediate five-second controls and a server-confirmed readout to Game Day. The server clamps relative adjustments to 0–180 seconds and applies each one to the current setting. Increasing delay preserves the displayed score, stats, shot or field position and its original release time until the new delay catches up. Decreasing delay advances to the latest eligible snapshot. The watched matchup uses the same snapshot on every display and in Around the League. The feature uses existing observations with no additional provider requests. Physical broadcast verification is pending.
+
 - **Sync to my TV** is available for NBA and NFL in Live and Developer Replay, in Follow Game and Custom. It uses existing server-side score observations and the remote’s synchronized clock. The phone sends the entered score pair, then applies the median of up to three valid samples when requested. Pending taps and samples are scoped to the watched game and score feed. Automated checks cover a 32-second estimate with a 20-second existing setting, late and skipped scores, a correction, a provider change, and a replay matchup switch while pending. Physical broadcast calibration remains unverified.
 
 - The production build, typecheck and all 48 automated tests passed with zero skips on Node.js 24. The suite verified synchronized 45-second NBA score and note release, late tune-in, correction withdrawal, and the existing shot-chart and football replay delays.
